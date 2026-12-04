@@ -21,6 +21,8 @@ def main() -> None:
     src.add_argument("--text", help="跳过 ASR，直接解析文本（调试理解层）")
     parser.add_argument("--backend", choices=["sensevoice", "whisper", "mock"])
     parser.add_argument("--lang", choices=["auto", "yue", "zh"], default=None)
+    parser.add_argument("--profile", choices=["core", "full"], default=None,
+                        help="core=六条核心命令（默认）；full=完整命令库")
     parser.add_argument("--no-tts", action="store_true")
     parser.add_argument("--json", action="store_true", help="以 JSON 输出结果")
     args = parser.parse_args()
@@ -28,6 +30,8 @@ def main() -> None:
     settings = load_settings()
     if args.backend:
         settings["asr"]["backend"] = args.backend
+    if args.profile:
+        settings["understand"]["command_profile"] = args.profile
     if args.no_tts:
         settings["tts"]["enabled"] = False
 
@@ -48,7 +52,7 @@ def main() -> None:
     print(f"归一化: {result.normalized_text}")
     if result.command:
         print(f"命令: {json.dumps(result.command, ensure_ascii=False)}")
-        print(f"执行: {'成功' if result.ok else '失败'} · {result.feedback}")
+        print(f"状态: {result.status} · {'成功' if result.ok else '未执行'} · {result.feedback}")
     else:
         print(f"未执行: {result.error}")
     print(f"耗时(ms): {result.timings_ms}")

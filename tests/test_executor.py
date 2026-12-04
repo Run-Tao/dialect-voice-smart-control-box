@@ -1,4 +1,6 @@
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import threading
 
 import pytest
 
@@ -61,3 +63,31 @@ def test_rooms_isolated(sim, lib):
                 lib.devices["light"]["actions"]["turn_on"])
     assert sim.state["bedroom"]["light"]["on"] is True
     assert sim.state["living_room"]["light"]["on"] is False
+
+
+def test_concurrent_execute_snapshot_and_reset(sim, lib):
+    spec = lib.devices["tv"]["actions"]["channel_up"]
+    cmd = _cmd("tv", "channel_up")
+    workers, iterations = 8, 250
+
+    def update_and_snapshot():
+        for _ in range(iterations):
+            assert sim.execute(cmd, spec).ok
+            assert set(sim.snapshot()) == set(sim.rooms)
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = [pool.submit(update_and_snapshot) for _ in range(workers)]
+        for future in futures:
+            future.result(timeout=10)
+    assert sim.snapshot()["living_room"]["tv"]["channel"] == (workers * iterations) % 99 + 1
+
+    # reset 与 execute/snapshot 共用同一把锁；持有锁时不得并发重置。
+    started = threading.Event()
+    with sim._lock:
+        reset_thread = threading.Thread(target=lambda: (started.set(), sim.reset()))
+        reset_thread.start()
+        assert started.wait(timeout=1)
+        assert reset_thread.is_alive()
+    reset_thread.join(timeout=2)
+    assert not reset_thread.is_alive()
+    assert sim.snapshot()["living_room"]["tv"]["channel"] == 1

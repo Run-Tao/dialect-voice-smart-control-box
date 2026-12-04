@@ -10,6 +10,12 @@ understand:
   fuzzy_threshold: 78        # 拼音模糊通道动作匹配阈值 (0-100)
   entity_threshold: 85       # 设备/房间模糊匹配阈值（短串要求更严）
   default_room: living_room  # 未指明房间时的默认房间
+  min_execute_confidence: 0.85  # 低于此分数只提示、不执行；与 ESP32 终端门槛一致
+  command_profile: core      # core=六条演示命令；full=完整命令库回归
+  core_actions:
+    light: [turn_on, turn_off]
+    ac: [turn_on, turn_off]
+    fan: [turn_on, turn_off]
 
 executor:
   type: simulator            # simulator | mqtt | homeassistant
@@ -33,6 +39,8 @@ audio:
 server:
   host: 127.0.0.1
   port: 8000
+  prewarm_asr: true          # 后台预热 ASR；文本端点无需等待模型
+  cloud_api_url: http://127.0.0.1:8001  # M5StickS3 与 Web 共用 FastAPI 云端引擎
 
 logging:
   interactions_file: data/results/interactions.jsonl

@@ -20,12 +20,18 @@ def main() -> None:
     parser.add_argument("--manifest", default=str(ROOT / "data" / "corpus" / "manifest.json"))
     parser.add_argument("--out", default=str(ROOT / "data" / "results" / "eval_results.json"))
     parser.add_argument("--no-tts", action="store_true", default=True)
+    parser.add_argument("--profile", choices=["core", "full"], default="full",
+                        help="回归默认 full；core 用于六条演示命令验收")
     args = parser.parse_args()
 
     settings = load_settings()
     settings["asr"]["backend"] = args.backend
+    settings["understand"]["command_profile"] = args.profile
     settings["tts"]["enabled"] = False
     pipe = Pipeline(settings)
+    t_warm = time.perf_counter()
+    pipe.warm_asr()
+    warmup_ms = (time.perf_counter() - t_warm) * 1000
 
     manifest = json.loads(Path(args.manifest).read_text(encoding="utf-8"))
     rows, transcripts = [], []
@@ -46,7 +52,9 @@ def main() -> None:
             "expected": exp, "got": cmd,
             "intent_ok": intent_ok, "room_ok": room_ok, "slots_ok": slots_ok,
             "exact_ok": intent_ok and room_ok and slots_ok,
-            "exec_ok": res.ok, "asr_ms": res.timings_ms.get("asr", 0),
+            "exec_ok": res.ok, "status": res.status,
+            "needs_confirmation": res.needs_confirmation,
+            "asr_ms": res.timings_ms.get("asr", 0),
             "wall_ms": round(wall_ms, 1),
         })
         transcripts.append({"id": rec["id"], "text": rec["text"], "asr": res.raw_text})
@@ -60,10 +68,14 @@ def main() -> None:
 
     asr_times = [r["asr_ms"] for r in rows]
     wall_times = [r["wall_ms"] for r in rows]
+    langs = sorted({r["lang"] for r in manifest})
+    lang_label = "、".join({"yue": "粤语", "zh": "普通话"}.get(lang, lang) for lang in langs)
     summary = {
         "backend": args.backend,
-        "corpus": "TTS 合成（zh-HK 粤语 + zh-CN 普通话），非真实录音",
+        "profile": args.profile,
+        "corpus": f"TTS 合成（{lang_label}），非真实录音",
         "n": len(rows),
+        "warmup_ms": round(warmup_ms, 1),
         "intent_accuracy": acc("intent_ok"),
         "intent_accuracy_yue": acc("intent_ok", "yue"),
         "intent_accuracy_zh": acc("intent_ok", "zh"),
@@ -71,6 +83,8 @@ def main() -> None:
         "slot_accuracy": acc("slots_ok"),
         "exact_accuracy": acc("exact_ok"),
         "exec_success_rate": round(100 * sum(r["exec_ok"] for r in rows) / len(rows), 1),
+        "needs_confirmation_rate": round(100 * sum(r["needs_confirmation"] for r in rows) / len(rows), 1),
+        "unsupported_rate": round(100 * sum(r["status"] == "unsupported" for r in rows) / len(rows), 1),
         "asr_ms_mean": round(statistics.mean(asr_times), 1),
         "asr_ms_p95": round(sorted(asr_times)[int(len(asr_times) * 0.95) - 1], 1),
         "wall_ms_mean": round(statistics.mean(wall_times), 1),

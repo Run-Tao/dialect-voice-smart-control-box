@@ -113,3 +113,57 @@ def test_desire_with_explicit_alias_still_executes(u):
 
 def test_set_temp_without_number_rejected(u):
     assert u.parse("空调调到") is None
+
+
+@pytest.mark.parametrize("text", [
+    "灯没关", "不用开灯", "不用打开灯", "没有关窗帘", "唔使开灯", "别打开电视",
+])
+def test_negated_control_scope_rejected(u, text):
+    assert u.parse(text) is None
+
+
+def test_negation_scope_does_not_block_later_positive_command(u):
+    cmd = u.parse("灯不够亮，开灯")
+    assert cmd is not None and cmd.action == "turn_on"
+
+
+@pytest.mark.parametrize("text", [
+    "开灯又关灯",
+    "打开灯再关灯",
+    "空调调高又调低",
+    "空调调到26度还是28度",
+    "空调26度还是28度",
+    "空调温度调高2度还是3度",
+])
+def test_competing_actions_or_slots_rejected(u, text):
+    assert u.parse(text) is None
+
+
+@pytest.mark.parametrize("text", [
+    "打开客厅和卧室的灯",
+    "开灯和风扇",
+    "帮我把空调和电视关掉",
+])
+def test_competing_devices_or_rooms_rejected(u, text):
+    assert u.parse(text) is None
+
+
+@pytest.mark.parametrize("template", ["空调调到{}度", "空调温度设为{}度"])
+@pytest.mark.parametrize("value", [0, 15, 31])
+def test_temperature_out_of_range_rejected_in_exact_and_fuzzy_channels(u, template, value):
+    assert u.parse(template.format(value)) is None
+
+
+@pytest.mark.parametrize("template", ["空调调到{}度", "空调温度设为{}度"])
+@pytest.mark.parametrize("value", [16, 30])
+def test_temperature_range_boundaries_accepted(u, template, value):
+    cmd = u.parse(template.format(value))
+    assert cmd is not None
+    assert cmd.action == "set_temp"
+    assert cmd.slots == {"temperature": value}
+
+
+def test_temperature_default_range_when_library_has_no_declaration(u, monkeypatch):
+    monkeypatch.setitem(u.lib.devices["ac"]["actions"]["set_temp"], "range", None)
+    assert u.parse("空调调到0度") is None
+    assert u.parse("空调调到16度").slots == {"temperature": 16}

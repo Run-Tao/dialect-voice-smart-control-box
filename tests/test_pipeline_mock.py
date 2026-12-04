@@ -11,6 +11,7 @@ from dialect_home.tts import Tts
 def _settings(tmp_path):
     s = load_settings()
     s["asr"]["backend"] = "mock"
+    s["understand"]["command_profile"] = "full"
     s["tts"]["enabled"] = False
     s["logging"]["interactions_file"] = str(tmp_path / "interactions.jsonl")
     return s
@@ -49,3 +50,4 @@ def test_pipeline_unknown(tmp_path):
     assert not res.ok
     assert res.command is None
     assert res.error
+    assert "total" in res.timings_ms

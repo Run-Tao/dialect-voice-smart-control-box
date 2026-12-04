@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import threading
 
 from ..understand import Command
 from .base import ExecResult, Executor
@@ -23,15 +24,22 @@ def _clamp(v, lo, hi):
 class SimulatorExecutor(Executor):
     def __init__(self, rooms: list[str] | None = None):
         self.rooms = rooms or ["living_room", "bedroom", "kitchen", "bathroom", "study"]
+        self._lock = threading.RLock()
         self.state = {r: copy.deepcopy(DEFAULT_STATE) for r in self.rooms}
 
     def snapshot(self) -> dict:
-        return copy.deepcopy(self.state)
+        with self._lock:
+            return copy.deepcopy(self.state)
 
     def reset(self) -> None:
-        self.state = {r: copy.deepcopy(DEFAULT_STATE) for r in self.rooms}
+        with self._lock:
+            self.state = {r: copy.deepcopy(DEFAULT_STATE) for r in self.rooms}
 
     def execute(self, cmd: Command, action_spec: dict) -> ExecResult:
+        with self._lock:
+            return self._execute_locked(cmd, action_spec)
+
+    def _execute_locked(self, cmd: Command, action_spec: dict) -> ExecResult:
         room = self.state.setdefault(cmd.room, copy.deepcopy(DEFAULT_STATE))
         dev = room.setdefault(cmd.device, copy.deepcopy(DEFAULT_STATE.get(cmd.device, {})))
         act, slots = cmd.action, cmd.slots

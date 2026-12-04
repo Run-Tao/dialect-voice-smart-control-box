@@ -15,15 +15,17 @@
   吸收 ASR 同音错字；命令库 YAML 外置，加设备/说法不改代码
 - **手**：可插拔执行器 —— 虚拟家居模拟器（5 房间 × 6 设备）/ MQTT / Home Assistant
 - **嘴**：pyttsx3 离线语音反馈（edge-tts 在线可选）
+- **安全执行**：默认 core 模式仅放行灯/空调/风扇开关六条命令；置信度 <0.85 只提示、不动作
 - **界面**：Web 浏览器录音（前端直接采 16k PCM 封 WAV，零 ffmpeg 依赖）+ CLI + Python API
 
-## 实测指标（TTS 合成语料口径，40 条 = 26 粤语 + 14 普通话）
+## 实测指标（TTS 合成语料口径）
 
 | 指标 | 结果 |
 |---|---|
-| 意图 / 房间 / 槽位 / 完全正确率 | **100% / 100% / 100% / 100%** |
-| 端到端延迟 均值 / P95（i5-1240P CPU） | **0.73 s / 1.45 s** |
-| 单元测试 | 51 passed |
+| 六条粤语核心命令识别/执行 | **6/6，100%** |
+| 完整命令库意图 / 房间 / 槽位 / 完全正确率 | **100% / 100% / 100% / 100%**（40/40） |
+| 完整库端到端延迟 均值 / P95（i5-1240P CPU） | **266.4 ms / 333.9 ms** |
+| 单元测试 | 114 passed |
 
 > 口径声明：合成语料指标 ≠ 真实录音指标。真实录音验证规程见 [docs/05](docs/05-测试报告.md)。
 
@@ -40,6 +42,7 @@ run_web.bat
 
 浏览器打开 http://127.0.0.1:8000 ，点麦克风说粤语指令；或文本框直输调试。
 命令行：`.venv\Scripts\python.exe src\dialect_home\cli.py --mic 5` / `--wav 文件` / `--text 文本`。
+默认仅执行六条核心命令；调试完整命令库加 `--profile full`。
 详见 [docs/06 使用手册](docs/06-使用手册.md)。
 
 ## 交付文档
@@ -64,8 +67,8 @@ src/dialect_home/asr/     SenseVoice / faster-whisper / mock 三后端
 src/dialect_home/executor/ 模拟器 / MQTT / Home Assistant 三执行器
 web/                      浏览器录音前端
 scripts/                  模型下载 · 语料合成 · 端到端评测 · 线程基准
-tests/                    51 条单元测试（零模型依赖）
-data/corpus/              40 条合成语料 + manifest
+tests/                    114 条单元测试（零模型依赖）
+data/corpus/              40 条合成语料 + 6 条粤语核心闭环语料
 data/results/             评测结果 · 转写 · 日志 · UI 截图
 models/                   SenseVoiceSmall + fsmn-vad（已下载，可离线搬移）
 ```
@@ -75,7 +78,8 @@ models/                   SenseVoiceSmall + fsmn-vad（已下载，可离线搬�
 ```bat
 .venv\Scripts\python.exe -m pytest tests -q
 .venv\Scripts\python.exe scripts\make_test_corpus.py --proxy http://127.0.0.1:7890
-.venv\Scripts\python.exe scripts\run_eval.py --backend sensevoice
+.venv\Scripts\python.exe scripts\run_eval.py --backend sensevoice --profile full
+.venv\Scripts\python.exe scripts\run_eval.py --profile core --manifest data/corpus/manifest_core.json --out data/results/eval_core.json
 .venv\Scripts\python.exe scripts\bench_threads.py
 ```
 

@@ -1,17 +1,21 @@
 """语音反馈：pyttsx3 离线优先，edge-tts 在线可选。"""
 from __future__ import annotations
 
+import queue
 import threading
 
 
 class Tts:
     def __init__(self, enabled: bool = True, engine: str = "pyttsx3",
-                 edge_voice: str = "zh-CN-XiaoxiaoNeural"):
+                 edge_voice: str = "zh-CN-XiaoxiaoNeural", queue_size: int = 8):
         self.enabled = enabled
         self.engine_kind = engine
         self.edge_voice = edge_voice
         self._engine = None
         self._lock = threading.Lock()
+        self._queue: queue.Queue = queue.Queue(maxsize=queue_size)
+        self._worker = None
+        self._worker_lock = threading.Lock()
 
     def _get_pyttsx3(self):
         if self._engine is None:
@@ -33,8 +37,28 @@ class Tts:
             target = self._speak_local
         if block:
             target(text)
-        else:
-            threading.Thread(target=target, args=(text,), daemon=True).start()
+            return
+        self._ensure_worker()
+        try:
+            self._queue.put_nowait((target, text))
+        except queue.Full:
+            print("[tts] 播报队列已满，丢弃本条反馈")
+
+    def _ensure_worker(self) -> None:
+        with self._worker_lock:
+            if self._worker is not None and self._worker.is_alive():
+                return
+            self._worker = threading.Thread(target=self._worker_loop,
+                                            name="tts-worker", daemon=True)
+            self._worker.start()
+
+    def _worker_loop(self) -> None:
+        while True:
+            target, text = self._queue.get()
+            try:
+                target(text)
+            finally:
+                self._queue.task_done()
 
     def _speak_local(self, text: str) -> None:
         try:

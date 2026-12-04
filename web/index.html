@@ -3,47 +3,110 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>方言智居 · 方言语音指令转换器</title>
+  <meta name="theme-color" content="#0d1117">
+  <title>方言智居 · 语音控制台</title>
   <link rel="stylesheet" href="/web/style.css">
 </head>
 <body>
-  <header>
-    <h1>方言智居 <span>DialectHome</span></h1>
-    <p class="sub">粤语 / 带口音普通话 → 智能家居控制 · 本地离线识别</p>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="方言智居首页">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M4 10v4m4-7v10m4-13v16m4-13v10m4-7v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </span>
+      <span><strong>方言智居</strong><small>DIALECT HOME</small></span>
+    </a>
+    <div class="system-status">
+      <span class="status-chip" id="serviceStatus"><i></i><span>正在连接</span></span>
+      <span class="status-chip" id="asrStatus"><i></i><span>ASR 预热中</span></span>
+      <span class="profile-chip">核心演示模式</span>
+    </div>
   </header>
 
-  <main>
-    <section class="panel voice-panel">
-      <button id="micBtn" class="mic-btn" title="点击开始录音，再点击结束">
-        <span class="mic-icon"></span>
-        <span id="micLabel">点击说话</span>
-      </button>
-      <div id="recStatus" class="rec-status">支持粤语，例如「唔该帮我熄咗客厅盏灯」</div>
-      <div class="text-debug">
-        <input id="textInput" type="text" placeholder="或输入文本直接测试理解层，如：冷气较低两度">
-        <button id="textBtn">解析</button>
+  <main class="workspace">
+    <div class="workspace-heading">
+      <div>
+        <p class="eyebrow">VOICE CONTROL WORKSPACE</p>
+        <h1>语音控制台</h1>
+        <p>说一句方言，查看识别链路与家中设备的实时变化。</p>
       </div>
+      <div class="workspace-legend"><span class="live-dot" aria-hidden="true"></span>M5StickS3 与电脑端实时同步</div>
+    </div>
+
+    <section class="panel control-panel" aria-labelledby="voiceTitle">
+      <div class="panel-heading">
+        <div><p class="eyebrow">INPUT</p><h2 id="voiceTitle">语音输入</h2></div>
+        <span class="key-hint">按住说话</span>
+      </div>
+      <p class="intro">支持粤语与普通话，松开按钮开始识别。</p>
+
+      <div class="mic-area">
+        <button id="micBtn" class="mic-btn" type="button" aria-pressed="false" aria-label="开始录音">
+          <svg class="mic-icon" viewBox="0 0 24 32" fill="none" aria-hidden="true"><rect x="7" y="2" width="10" height="18" rx="5" stroke="currentColor" stroke-width="1.8"/><path d="M3 15v1a9 9 0 0 0 18 0v-1M12 25v5m-4 0h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span id="micLabel">按住说话</span>
+        </button>
+        <div class="rec-meter" aria-hidden="true"><span id="recMeterFill"></span></div>
+        <div id="recStatus" class="rec-status" role="status" aria-live="polite">最长 10 秒 · 松开结束</div>
+      </div>
+
+      <form id="textForm" class="text-form">
+        <label for="textInput">文本调试</label>
+        <div class="text-row">
+          <input id="textInput" type="text" maxlength="512" autocomplete="off" placeholder="例如：唔该帮我熄咗客厅盏灯">
+          <button id="textBtn" type="submit">解析</button>
+        </div>
+      </form>
+
+      <div class="examples">
+        <span class="examples-label">试试这些</span>
+        <div class="example-list">
+          <button type="button" data-text="唔该帮我熄咗客厅盏灯">熄咗客厅盏灯</button>
+          <button type="button" data-text="帮我开客厅盏灯">开客厅盏灯</button>
+          <button type="button" data-text="冷气较低两度">冷气较低两度</button>
+          <button type="button" data-text="打开客厅窗帘">打开客厅窗帘</button>
+          <button type="button" data-text="今日天气真系好好">闲聊拒识</button>
+        </div>
+      </div>
+      <div class="safety-note"><span>安全门</span>置信度 ≥ 0.85 才执行，扩展命令仅识别、不动作。</div>
     </section>
 
-    <section class="panel result-panel">
-      <h2>识别链路</h2>
-      <div class="stage"><label>ASR 原文</label><div id="rawText" class="val">—</div></div>
-      <div class="stage"><label>归一化</label><div id="normText" class="val">—</div></div>
-      <div class="stage"><label>结构化命令</label><pre id="cmdJson" class="val">—</pre></div>
-      <div class="stage"><label>执行反馈</label><div id="feedback" class="val feedback">—</div></div>
-      <div class="stage"><label>耗时</label><div id="timings" class="val">—</div></div>
+    <section class="panel pipeline-panel" aria-labelledby="pipelineTitle">
+      <div class="panel-heading result-heading">
+        <div><p class="eyebrow">LIVE PIPELINE</p><h2 id="pipelineTitle">实时识别链路</h2></div>
+        <span class="result-status" id="resultStatus" data-status="idle">等待输入</span>
+      </div>
+
+      <div class="pipeline-flow" aria-label="识别流程">
+        <div class="flow-step"><span>01</span><strong>语音识别</strong><small>SenseVoice-Small</small></div>
+        <b aria-hidden="true">→</b>
+        <div class="flow-step"><span>02</span><strong>方言理解</strong><small>归一化 + 拼音模糊</small></div>
+        <b aria-hidden="true">→</b>
+        <div class="flow-step"><span>03</span><strong>安全执行</strong><small>置信门 + 命令白名单</small></div>
+      </div>
+
+      <div class="result-body">
+        <div class="feedback-stage"><label for="feedback">执行反馈</label><div id="feedback" class="value-box feedback" role="status" aria-live="polite">等待一条指令</div></div>
+        <div class="text-stage"><label for="rawText">识别原文</label><div id="rawText" class="value-box">—</div></div>
+        <div class="text-stage"><label for="normText">归一化文本</label><div id="normText" class="value-box">—</div></div>
+        <div class="command-stage"><label for="cmdJson">结构化命令</label><pre id="cmdJson" class="value-box command-json">—</pre></div>
+      </div>
+      <div class="timing-bar"><span>本次耗时</span><div id="timings">—</div></div>
     </section>
 
-    <section class="panel state-panel">
-      <div class="state-head">
-        <h2>虚拟家居状态</h2>
-        <button id="resetBtn" class="small-btn">重置</button>
+    <section class="panel home-panel" aria-labelledby="homeTitle">
+      <div class="panel-heading">
+        <div><p class="eyebrow">DIGITAL HOME</p><h2 id="homeTitle">虚拟家居状态</h2></div>
+        <div class="home-actions"><span id="activeCount">0 台运行</span><button id="resetBtn" class="secondary-btn" type="button">重置状态</button></div>
       </div>
-      <div id="stateGrid" class="state-grid"></div>
+      <div id="stateGrid" class="state-grid" aria-live="polite"></div>
     </section>
+
+    <aside class="panel history-panel" aria-labelledby="historyTitle">
+      <div class="panel-heading"><div><p class="eyebrow">SESSION</p><h2 id="historyTitle">M5 / Web 联调记录</h2></div><button id="clearHistoryBtn" class="text-btn" type="button">清空</button></div>
+      <div id="historyList" class="history-list"><p class="empty-state">识别结果会显示在这里</p></div>
+    </aside>
   </main>
 
-  <footer>SenseVoice-Small 粤语原生 ASR · 拼音模糊理解 · 可插拔执行器（模拟器 / MQTT / Home Assistant）</footer>
+  <footer><span>M5StickS3 与 Web 共用云端引擎 · 录音为 16 kHz WAV</span><span>当前仅放行灯、空调、风扇的开关命令</span></footer>
   <script src="/web/app.js"></script>
 </body>
 </html>

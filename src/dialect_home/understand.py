@@ -15,17 +15,21 @@ from .textutils import extract_numbers_with_unit, fuzzy_pinyin
 # 防止模糊拼音把「看/买/坏」等非控制动词误配到 开/关 单字核心。
 CONTROL_MORPHEMES = "开关熄调较拉换转设降升暗快慢光冻热大细亮返着上小冷下"
 
-# 否定/抱怨/疑问/条件/意愿/完成体陈述类言语行为守卫：按语法标记类拒识，
-# 而非逐句黑名单。否定副词 咪/米/别 带词边界（避免误伤 妈咪/玉米/特别）。
+# 否定只作用于其后紧邻的控制谓词；咪/米/别带词边界，避免误伤 妈咪/玉米/特别。
+NEGATED_CONTROL_GUARD = re.compile(
+    r"(?:不|没|未|勿|莫|甭|唔|(?<![妈阿])咪|(?<![妈厘玉])米|(?<!特)别)"
+    r"(?:可以|需要|必要|有|用|要|想|需|使|好|得|能|必)?"
+    r"(?=[" + CONTROL_MORPHEMES + r"打设])")
+
+# 抱怨/疑问/条件/完成体陈述类言语行为守卫：按语法标记类拒识，而非逐句黑名单。
 NON_CONTROL_GUARD = re.compile(
-    r"唔够|唔冷|唔冻|唔转|唔着|唔开|唔好|唔想|唔使|唔需要|不想|不要|"
+    r"唔够|唔冷|唔冻|唔转|唔着|"
     r"太[光暗热冻冷大细快慢声]|好(?=[光暗冻热冷大细快慢声])|"
-    r"(?<![妈阿])咪(?=[" + CONTROL_MORPHEMES + r"])|"
-    r"(?<![妈厘玉])米(?=[" + CONTROL_MORPHEMES + r"])|"
-    r"(?<!特)别(?=[" + CONTROL_MORPHEMES + r"])|"
     r"坏|卡住|漏水|系咪|几钱|点算|点解|为什么|为何|睇|查|好看|"
     r"边个|谁|咩|吗|了未|[" + CONTROL_MORPHEMES + r"]未|如果|假如|一旦|就(?=[" + CONTROL_MORPHEMES + r"])|"
     r"(我|你|佢|他|她)[^了]{0,3}了")
+
+DEFAULT_TEMPERATURE_RANGE = (16, 30)
 
 
 @dataclass
@@ -68,6 +72,7 @@ class CommandLibrary:
                     "aliases": a_aliases,
                     "feedback": aspec.get("feedback", "已执行"),
                     "slot": aspec.get("slot"),
+                    "range": aspec.get("range"),
                 }
             self.devices[key] = {"name": spec["name"], "aliases": aliases, "actions": actions}
 
@@ -99,7 +104,9 @@ class Understander:
         self.default_room = default_room
 
     def parse(self, text: str) -> Command | None:
-        text = normalize(text)
+        return self.parse_normalized(normalize(text))
+
+    def parse_normalized(self, text: str) -> Command | None:
         if not text:
             return None
         # 锚检查在剔除设备/房间别名后的骨架上进行：否则「空调」自带的「调」会绕过锚
@@ -112,7 +119,11 @@ class Understander:
                 anchor_text = anchor_text.replace(alias, "")
         if not any(ch in anchor_text for ch in CONTROL_MORPHEMES):
             return None
-        if NON_CONTROL_GUARD.search(text):
+        if NEGATED_CONTROL_GUARD.search(text) or NON_CONTROL_GUARD.search(text):
+            return None
+        # 同句出现多个明确房间/设备时无法确定执行对象，拒绝而不是取最高分
+        if (len(self._exact_entity_keys(text, self.lib.rooms)) > 1
+                or len(self._exact_entity_keys(text, self.lib.devices)) > 1):
             return None
 
         room_key, room_alias, room_score = self._find_room(text)
@@ -134,9 +145,6 @@ class Understander:
         action, score, slots = self._find_action(dev_key, device, text, skeleton)
         if action is None:
             return None
-        if action in ("temp_up", "temp_down") and "delta" not in slots:
-            nums = extract_numbers_with_unit(text, "度")
-            slots["delta"] = nums[0] if nums else 1
 
         if room_key is None:
             room_key = self.default_room
@@ -145,6 +153,11 @@ class Understander:
             device=dev_key, action=action, room=room_key, room_name=room_name,
             slots=slots, confidence=min(score, dev_score) / 100.0, matched_text=text,
         )
+
+    @staticmethod
+    def _exact_entity_keys(text: str, specs: dict) -> set[str]:
+        return {key for key, spec in specs.items()
+                if any(alias in text for alias in spec["aliases"])}
 
     def _find_room(self, text: str):
         best = (None, None, 0.0)
@@ -172,31 +185,56 @@ class Understander:
                         best_key, best_len = key, len(alias)
         return (best_key, 90.0) if best_key else (None, 0.0)
 
+    @staticmethod
+    def _temperature_slots(device: dict, action: str, text: str) -> dict | None:
+        """精确/模糊通道共用唯一性及范围校验；库未声明范围时使用模拟器边界。"""
+        nums = extract_numbers_with_unit(text, "度")
+        if len(nums) != 1:
+            return None
+        lo, hi = device["actions"][action].get("range") or DEFAULT_TEMPERATURE_RANGE
+        if not lo <= nums[0] <= hi:
+            return None
+        return {"temperature": nums[0]}
+
     def _find_action(self, dev_key: str, device: dict, text: str, skeleton: str):
+        exact_actions = {
+            act for act, spec in device["actions"].items()
+            if any(alias in text for alias in spec["aliases"])
+        }
+        # 同一 utterance 命中多个竞争动作时不猜测，即使其中一个带有数值槽位。
+        if len(exact_actions) > 1:
+            return None, 0.0, {}
+
         # 数值槽位规则通道（空调温度）：归一化后「较→调」「两度→2度」
         if dev_key == "ac":
             nums = extract_numbers_with_unit(skeleton, "度") or extract_numbers_with_unit(text, "度")
-            if re.search(r"调到|设定|降到|降至", skeleton):
-                if nums:
-                    return "set_temp", 100.0, {"temperature": nums[0]}
+            directed = {
+                act for act, pattern in (
+                    ("set_temp", r"调到|设定|降到|降至"),
+                    ("temp_down", r"调低|降低"),
+                    ("temp_up", r"调高|升高"),
+                ) if re.search(pattern, skeleton)
+            }
+            if len(directed) > 1:
                 return None, 0.0, {}
-            if re.search(r"调低|降低", skeleton):
-                return "temp_down", 100.0, {"delta": nums[0] if nums else 1}
-            if re.search(r"调高|升高", skeleton):
-                return "temp_up", 100.0, {"delta": nums[0] if nums else 1}
+            if directed:
+                action = directed.pop()
+                if action == "set_temp":
+                    slots = self._temperature_slots(device, action, text)
+                    return (action, 100.0, slots) if slots is not None else (None, 0.0, {})
+                if len(nums) > 1:
+                    return None, 0.0, {}
+                return action, 100.0, {"delta": nums[0] if nums else 1}
             # 「调一点/调D」无方向词：升降歧义，拒识而非武断选方向
             if "调一点" in skeleton:
                 return None, 0.0, {}
 
         skeleton_py = fuzzy_pinyin(skeleton)
         # 精确子串命中优先于模糊命中（模糊拼音存在 光≈关 等鼻音合并同分碰撞）
-        best_exact = (None, 0)
-        best_fuzzy = (None, 0.0)
+        fuzzy_scores = {}
         for act, spec in device["actions"].items():
             for alias in spec["aliases"]:
                 if alias in text:
-                    if len(alias) > best_exact[1]:
-                        best_exact = (act, len(alias))
                     continue
                 core = alias
                 for d_alias in device["aliases"]:
@@ -210,18 +248,23 @@ class Understander:
                     core_py,
                     fuzz.partial_ratio(core, skeleton) if core else 0,
                 )
-                if score > best_fuzzy[1]:
-                    best_fuzzy = (act, score)
-        if best_exact[0] is not None:
-            action, score = best_exact[0], 100.0
-        elif best_fuzzy[0] is not None and best_fuzzy[1] >= self.fuzzy_threshold:
-            action, score = best_fuzzy[0], float(best_fuzzy[1])
+                fuzzy_scores[act] = max(score, fuzzy_scores.get(act, 0.0))
+        if exact_actions:
+            action, score = next(iter(exact_actions)), 100.0
         else:
-            return None, 0.0, {}
-        # 槽位校验对精确/模糊两通道统一生效：set_temp 缺温度不得产出空槽指令
-        if device["actions"][action]["slot"] == "temperature":
-            nums = extract_numbers_with_unit(text, "度")
-            if not nums:
+            best_score = max(fuzzy_scores.values(), default=0.0)
+            leaders = [act for act, value in fuzzy_scores.items()
+                       if value == best_score and value >= self.fuzzy_threshold]
+            if len(leaders) != 1:
                 return None, 0.0, {}
-            return action, score, {"temperature": nums[0]}
+            action, score = leaders[0], float(best_score)
+        # 槽位校验对精确/模糊两通道统一生效，且多个候选值不得取第一个。
+        if device["actions"][action]["slot"] == "temperature":
+            slots = self._temperature_slots(device, action, text)
+            return (action, score, slots) if slots is not None else (None, 0.0, {})
+        if action in ("temp_up", "temp_down"):
+            nums = extract_numbers_with_unit(text, "度")
+            if len(nums) > 1:
+                return None, 0.0, {}
+            return action, score, {"delta": nums[0] if nums else 1}
         return action, score, {}

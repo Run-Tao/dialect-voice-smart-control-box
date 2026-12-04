@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
 from pypinyin import lazy_pinyin
 
@@ -74,6 +75,7 @@ def fuzzy_syllable(py: str) -> str:
     return py
 
 
+@lru_cache(maxsize=4096)
 def fuzzy_pinyin(text: str) -> str:
     """文本→空格分隔的模糊拼音串（仅保留汉字，非汉字原样保留）。"""
     parts = []
