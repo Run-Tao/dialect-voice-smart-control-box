@@ -32,8 +32,8 @@
 ## 快速开始
 
 ```bat
-cd D:\Projects\dialect-smart-home
-D:\anaconda3\envs\py_study\python.exe -m venv .venv
+cd dialect-smart-home
+py -m venv .venv
 set PYTHONUTF8=1
 .venv\Scripts\python.exe -m pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
 .venv\Scripts\python.exe scripts\download_models.py
