@@ -76,8 +76,12 @@ static bool lcd_flush_ready_cb(esp_lcd_panel_io_handle_t io, esp_lcd_panel_io_ev
 
 static void lcd_flush_cb(lv_disp_drv_t *drv, const lv_area_t *area, lv_color_t *color_p)
 {
-    (void)drv;
-    esp_lcd_panel_draw_bitmap(s_panel, area->x1, area->y1, area->x2 + 1, area->y2 + 1, color_p);
+    esp_err_t err = esp_lcd_panel_draw_bitmap(s_panel, area->x1, area->y1,
+                                               area->x2 + 1, area->y2 + 1, color_p);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "draw bitmap failed: %s", esp_err_to_name(err));
+        lv_disp_flush_ready(drv->disp);
+    }
 }
 
 static void touch_read_cb(lv_indev_drv_t *drv, lv_indev_data_t *data)
@@ -444,7 +448,10 @@ void ui_manager_show_uploading(void)
 void ui_manager_show_result(const understand_result_t *res)
 {
     if (!ui_lock()) return;
-    bool executed = (strcmp(res->intent, "device_control") == 0) && res->confidence >= 0.7f;
+    bool supported_device = strcmp(res->device, "light") == 0 || strcmp(res->device, "fan") == 0;
+    bool switch_action = strcmp(res->action, "on") == 0 || strcmp(res->action, "off") == 0;
+    bool executed = (strcmp(res->intent, "device_control") == 0) && res->confidence >= 0.7f
+        && supported_device && switch_action;
     lv_label_set_text(s_lbl_reply, res->reply_text);
     lv_label_set_text_fmt(s_lbl_raw, "原文：%s", res->raw_text);
     lv_label_set_text_fmt(s_lbl_norm, "归一化：%s", res->normalized_text);

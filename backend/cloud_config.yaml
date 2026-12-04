@@ -2,4 +2,5 @@
 engine_root: ../../dialect-smart-home
 dataset_dir: dataset
 host: 0.0.0.0
-port: 8000
+port: 8001
+prewarm_engine: true   # 启动后台加载 ASR，避免首个上传撞 30s 超时

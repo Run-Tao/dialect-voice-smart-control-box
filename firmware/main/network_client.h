@@ -19,6 +19,8 @@ typedef struct {
     char  action[24];           /* on / off / brighter / set_temp / ... */
     char  slots_json[192];      /* 完整 slots 对象序列化（含 delta/temperature） */
     float confidence;           /* 0~1 */
+    char  status[24];           /* executed / needs_confirmation / unsupported / rejected */
+    bool  needs_confirmation;
     char  reply_text[256];
 } understand_result_t;
 

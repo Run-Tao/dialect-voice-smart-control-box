@@ -1,8 +1,11 @@
 {
   "summary": {
     "path": "cloud adapter (CloudEngine.understand)",
+    "profile": "full",
+    "execute_threshold": 0.85,
     "corpus": "TTS 合成（zh-HK 粤语 + zh-CN 普通话），非真实录音",
     "n": 40,
+    "warmup_ms": 36806.2,
     "intent_accuracy": 100.0,
     "intent_accuracy_yue": 100.0,
     "intent_accuracy_zh": 100.0,
@@ -11,7 +14,7 @@
     "dialect_accuracy": 100.0,
     "gate_accuracy": 100.0,
     "contract_exact_accuracy": 100.0,
-    "ms_mean": 1246.6
+    "ms_mean": 253.7
   },
   "rows": [
     {
@@ -30,6 +33,8 @@
           "action": "off"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "好嘅，已经帮你熄咗客厅灯"
       },
       "expected": {
@@ -44,7 +49,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 33337.0
+      "ms": 389.0
     },
     {
       "id": "yue02",
@@ -62,6 +67,8 @@
           "action": "on"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "好嘅，已经帮你开咗客厅灯"
       },
       "expected": {
@@ -76,7 +83,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 451.1
+      "ms": 287.7
     },
     {
       "id": "yue03",
@@ -94,6 +101,8 @@
           "action": "brighter"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "客厅灯已经较光啲"
       },
       "expected": {
@@ -108,7 +117,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 533.4
+      "ms": 347.7
     },
     {
       "id": "yue04",
@@ -126,6 +135,8 @@
           "action": "dimmer"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "卧室灯已经较暗啲"
       },
       "expected": {
@@ -140,7 +151,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 406.0
+      "ms": 270.7
     },
     {
       "id": "yue05",
@@ -158,6 +169,8 @@
           "action": "on"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "好嘅，已经帮你开咗客厅冷气"
       },
       "expected": {
@@ -172,7 +185,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 508.0
+      "ms": 344.6
     },
     {
       "id": "yue06",
@@ -190,6 +203,8 @@
           "action": "off"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "好嘅，已经帮你熄咗客厅冷气"
       },
       "expected": {
@@ -204,7 +219,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 449.7
+      "ms": 260.1
     },
     {
       "id": "yue07",
@@ -223,6 +238,8 @@
           "delta": 2
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "客厅冷气已经调低2度"
       },
       "expected": {
@@ -239,7 +256,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 441.8
+      "ms": 301.5
     },
     {
       "id": "yue08",
@@ -258,6 +275,8 @@
           "delta": 1
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "客厅冷气已经调高1度"
       },
       "expected": {
@@ -274,7 +293,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 408.3
+      "ms": 264.8
     },
     {
       "id": "yue09",
@@ -293,6 +312,8 @@
           "temperature": 26
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "客厅冷气已经设定到26度"
       },
       "expected": {
@@ -309,7 +330,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 509.8
+      "ms": 301.8
     },
     {
       "id": "yue10",
@@ -328,6 +349,8 @@
           "temperature": 28
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "卧室冷气已经设定到28度"
       },
       "expected": {
@@ -344,7 +367,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 530.3
+      "ms": 296.8
     },
     {
       "id": "yue11",
@@ -362,6 +385,8 @@
           "action": "on"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "好嘅，已经帮你开咗客厅电视"
       },
       "expected": {
@@ -376,7 +401,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 377.1
+      "ms": 227.9
     },
     {
       "id": "yue12",
@@ -394,6 +419,8 @@
           "action": "off"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "好嘅，已经帮你熄咗客厅电视"
       },
       "expected": {
@@ -408,7 +435,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 381.7
+      "ms": 203.3
     },
     {
       "id": "yue13",
@@ -426,6 +453,8 @@
           "action": "volume_up"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "客厅电视已经大声啲"
       },
       "expected": {
@@ -440,7 +469,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 417.8
+      "ms": 232.8
     },
     {
       "id": "yue14",
@@ -458,6 +487,8 @@
           "action": "volume_down"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "客厅电视已经细声啲"
       },
       "expected": {
@@ -472,7 +503,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 392.6
+      "ms": 228.5
     },
     {
       "id": "yue15",
@@ -490,6 +521,8 @@
           "action": "channel_up"
         },
         "confidence": 0.9,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "客厅电视已经转咗台"
       },
       "expected": {
@@ -504,7 +537,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 416.6
+      "ms": 234.3
     },
     {
       "id": "yue16",
@@ -522,6 +555,8 @@
           "action": "open"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "好嘅，已经帮你打开客厅窗帘"
       },
       "expected": {
@@ -536,7 +571,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 429.2
+      "ms": 235.3
     },
     {
       "id": "yue17",
@@ -554,6 +589,8 @@
           "action": "close"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "好嘅，已经帮你关咗卧室窗帘"
       },
       "expected": {
@@ -568,7 +605,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 448.3
+      "ms": 248.2
     },
     {
       "id": "yue18",
@@ -586,6 +623,8 @@
           "action": "on"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "好嘅，已经帮你开咗客厅风扇"
       },
       "expected": {
@@ -600,7 +639,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 395.6
+      "ms": 214.9
     },
     {
       "id": "yue19",
@@ -618,6 +657,8 @@
           "action": "off"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "好嘅，已经帮你熄咗客厅风扇"
       },
       "expected": {
@@ -632,7 +673,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 361.0
+      "ms": 220.6
     },
     {
       "id": "yue20",
@@ -650,6 +691,8 @@
           "action": "speed_up"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "客厅风扇风速已经较快啲"
       },
       "expected": {
@@ -664,7 +707,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 402.4
+      "ms": 219.0
     },
     {
       "id": "yue21",
@@ -682,6 +725,8 @@
           "action": "speed_down"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "客厅风扇风速已经较慢啲"
       },
       "expected": {
@@ -696,7 +741,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 392.6
+      "ms": 218.9
     },
     {
       "id": "yue22",
@@ -714,6 +759,8 @@
           "action": "on"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "好嘅，已经帮你开咗厨房插座"
       },
       "expected": {
@@ -728,7 +775,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 395.4
+      "ms": 229.1
     },
     {
       "id": "yue23",
@@ -746,6 +793,8 @@
           "action": "off"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "好嘅，已经帮你熄咗浴室插座"
       },
       "expected": {
@@ -760,7 +809,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 424.7
+      "ms": 279.1
     },
     {
       "id": "yue24",
@@ -778,6 +827,8 @@
           "action": "brighter"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "书房灯已经较光啲"
       },
       "expected": {
@@ -792,7 +843,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 429.1
+      "ms": 257.1
     },
     {
       "id": "yue25",
@@ -810,6 +861,8 @@
           "action": "off"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "好嘅，已经帮你熄咗卧室灯"
       },
       "expected": {
@@ -824,7 +877,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 572.9
+      "ms": 301.5
     },
     {
       "id": "yue26",
@@ -843,6 +896,8 @@
           "delta": 1
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "客厅冷气已经调低1度"
       },
       "expected": {
@@ -859,7 +914,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 378.7
+      "ms": 215.1
     },
     {
       "id": "zh01",
@@ -877,6 +932,8 @@
           "action": "on"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "好嘅，已经帮你开咗客厅灯"
       },
       "expected": {
@@ -891,7 +948,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 379.8
+      "ms": 217.8
     },
     {
       "id": "zh02",
@@ -909,6 +966,8 @@
           "action": "off"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "好嘅，已经帮你熄咗卧室灯"
       },
       "expected": {
@@ -923,7 +982,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 405.8
+      "ms": 225.2
     },
     {
       "id": "zh03",
@@ -941,6 +1000,8 @@
           "action": "on"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "好嘅，已经帮你开咗客厅冷气"
       },
       "expected": {
@@ -955,7 +1016,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 360.5
+      "ms": 197.0
     },
     {
       "id": "zh04",
@@ -974,6 +1035,8 @@
           "delta": 2
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "客厅冷气已经调低2度"
       },
       "expected": {
@@ -990,7 +1053,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 487.2
+      "ms": 284.4
     },
     {
       "id": "zh05",
@@ -1009,6 +1072,8 @@
           "temperature": 24
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "客厅冷气已经设定到24度"
       },
       "expected": {
@@ -1025,7 +1090,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 400.2
+      "ms": 249.0
     },
     {
       "id": "zh06",
@@ -1043,6 +1108,8 @@
           "action": "close"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "好嘅，已经帮你关咗客厅窗帘"
       },
       "expected": {
@@ -1057,7 +1124,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 379.0
+      "ms": 236.6
     },
     {
       "id": "zh07",
@@ -1075,6 +1142,8 @@
           "action": "open"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "好嘅，已经帮你打开客厅窗帘"
       },
       "expected": {
@@ -1089,7 +1158,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 373.1
+      "ms": 223.2
     },
     {
       "id": "zh08",
@@ -1107,6 +1176,8 @@
           "action": "volume_up"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "客厅电视已经大声啲"
       },
       "expected": {
@@ -1121,7 +1192,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 393.8
+      "ms": 221.2
     },
     {
       "id": "zh09",
@@ -1139,6 +1210,8 @@
           "action": "speed_up"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "客厅风扇风速已经较快啲"
       },
       "expected": {
@@ -1153,7 +1226,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 390.9
+      "ms": 222.5
     },
     {
       "id": "zh10",
@@ -1171,6 +1244,8 @@
           "action": "on"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "好嘅，已经帮你开咗书房风扇"
       },
       "expected": {
@@ -1185,7 +1260,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 418.8
+      "ms": 247.8
     },
     {
       "id": "zh11",
@@ -1203,6 +1278,8 @@
           "action": "dimmer"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "厨房灯已经较暗啲"
       },
       "expected": {
@@ -1217,7 +1294,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 419.0
+      "ms": 221.2
     },
     {
       "id": "zh12",
@@ -1235,6 +1312,8 @@
           "action": "off"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "好嘅，已经帮你熄咗浴室插座"
       },
       "expected": {
@@ -1249,7 +1328,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 399.5
+      "ms": 229.3
     },
     {
       "id": "zh13",
@@ -1268,6 +1347,8 @@
           "delta": 1
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "客厅冷气已经调高1度"
       },
       "expected": {
@@ -1284,7 +1365,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 411.5
+      "ms": 246.4
     },
     {
       "id": "zh14",
@@ -1302,6 +1383,8 @@
           "action": "off"
         },
         "confidence": 1.0,
+        "status": "executed",
+        "needs_confirmation": false,
         "reply_text": "好嘅，已经帮你熄咗客厅电视"
       },
       "expected": {
@@ -1316,7 +1399,7 @@
       "dialect_ok": true,
       "gate_ok": true,
       "exact_ok": true,
-      "ms": 452.3
+      "ms": 295.3
     }
   ]
 }

@@ -18,14 +18,25 @@ REPLY_FALLBACK = "唔好意思，我听唔清要控制边个设备，唔该再�
 
 
 class CloudEngine:
-    def __init__(self, engine_root: str | Path):
+    def __init__(self, engine_root: str | Path, command_profile: str | None = None):
         self.engine_root = Path(engine_root).resolve()
+        self.command_profile = command_profile
         self._lock = threading.Lock()
+        self._process_lock = threading.Lock()
         self._pipeline = None
 
     @property
+    def execute_threshold(self) -> float:
+        return self._pipeline.min_execute_confidence if self._pipeline else 0.85
+
+    @property
     def ready(self) -> bool:
-        return self._pipeline is not None
+        return self._pipeline is not None and self._pipeline.asr_ready
+
+    def warmup(self) -> None:
+        with self._process_lock:
+            self._ensure()
+            self._pipeline.warm_asr()
 
     def _ensure(self):
         with self._lock:
@@ -38,6 +49,8 @@ class CloudEngine:
             from dialect_home.tts import Tts
 
             settings = load_settings(self.engine_root / "config" / "settings.yaml")
+            if self.command_profile:
+                settings.setdefault("understand", {})["command_profile"] = self.command_profile
             settings.setdefault("tts", {})["enabled"] = False
             self._pipeline = Pipeline(settings=settings, tts=Tts(enabled=False))
 
@@ -73,8 +86,12 @@ class CloudEngine:
 
     def understand(self, wav_path: str | Path) -> dict:
         """WAV → 契约 dict（sample_id 由调用方回填）。"""
-        self._ensure()
-        res = self._pipeline.process_wav(wav_path)
+        with self._process_lock:
+            self._ensure()
+            res = self._pipeline.process_wav(wav_path)
+        return self._contract(res)
+
+    def _contract(self, res) -> dict:
         cmd = res.command
         if cmd:
             slots = {
@@ -85,7 +102,10 @@ class CloudEngine:
             slots.update(cmd.get("slots") or {})
             intent = "device_control"
             confidence = float(cmd["confidence"])
-            reply = self._reply(cmd)
+            reply = self._reply(cmd) if res.status == "executed" else (
+                res.feedback or res.error or (
+                    "置信度不足，未执行，请确认后再讲一次" if res.needs_confirmation
+                    else "呢条指令未执行"))
         else:
             slots = {}
             intent = "unknown"
@@ -99,5 +119,46 @@ class CloudEngine:
             "intent": intent,
             "slots": slots,
             "confidence": round(confidence, 3),
+            "status": res.status,
+            "needs_confirmation": res.needs_confirmation,
             "reply_text": reply,
+            "command": cmd,
+            "feedback": res.feedback,
+            "error": res.error,
+            "timings_ms": res.timings_ms,
         }
+
+    def understand_audio(self, data: bytes) -> dict:
+        import tempfile
+        from pathlib import Path
+
+        self._ensure()
+        from dialect_home.audio import load_wav
+
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as fp:
+            fp.write(data)
+            tmp = fp.name
+        try:
+            with self._process_lock:
+                self._ensure()
+                result = self._pipeline.process_wav(tmp)
+            return self._contract(result)
+        finally:
+            Path(tmp).unlink(missing_ok=True)
+
+    def understand_text(self, text: str) -> dict:
+        with self._process_lock:
+            self._ensure()
+            return self._pipeline.process_text(text).to_dict()
+
+    def state(self) -> dict:
+        if self._pipeline is None:
+            return {}
+        return self._pipeline.executor.snapshot() or {}
+
+    def reset(self) -> None:
+        with self._process_lock:
+            self._ensure()
+            reset = getattr(self._pipeline.executor, "reset", None)
+            if reset is not None:
+                reset()

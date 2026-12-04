@@ -31,7 +31,16 @@ static const char *TAG = "net";
 #define BOUNDARY "----DialectVoiceBoundary7MA4YWxk"
 #define BIT_CONNECTED   (1 << 0)
 #define BIT_TIME_SYNCED (1 << 1)
-#define MAX_WAV_BYTES   (400 * 1024)
+#define MAX_WAV_BYTES       (400 * 1024)
+#define MAX_RESPONSE_BYTES  (64 * 1024)
+#define RESPONSE_SRAM_CAP   (8 * 1024 + 1)
+
+typedef struct {
+    char *data;
+    size_t len;
+    size_t cap;
+    esp_err_t err;
+} http_response_t;
 
 typedef struct {
     char path[96];
@@ -144,10 +153,13 @@ static void fill_result_from_json(const char *json, understand_result_t *res)
     STR_FIELD("raw_text", raw_text);
     STR_FIELD("normalized_text", normalized_text);
     STR_FIELD("intent", intent);
+    STR_FIELD("status", status);
     STR_FIELD("reply_text", reply_text);
 #undef STR_FIELD
     it = cJSON_GetObjectItem(root, "confidence");
     if (cJSON_IsNumber(it)) res->confidence = (float)it->valuedouble;
+    it = cJSON_GetObjectItem(root, "needs_confirmation");
+    res->needs_confirmation = cJSON_IsTrue(it);
     cJSON *slots = cJSON_GetObjectItem(root, "slots");
     if (cJSON_IsObject(slots)) {
         it = cJSON_GetObjectItem(slots, "location");
@@ -163,6 +175,45 @@ static void fill_result_from_json(const char *json, understand_result_t *res)
         }
     }
     cJSON_Delete(root);
+}
+
+/* perform() 会消费响应；在 ON_DATA 回调中保存，避免事后再读得到 0 字节。 */
+static esp_err_t http_response_event_handler(esp_http_client_event_t *evt)
+{
+    if (evt->event_id != HTTP_EVENT_ON_DATA) return ESP_OK;
+    http_response_t *resp = evt->user_data;
+    if (!resp || resp->err != ESP_OK || !evt->data || evt->data_len <= 0) return ESP_OK;
+
+    size_t chunk = (size_t)evt->data_len;
+    if (chunk > MAX_RESPONSE_BYTES - resp->len) {
+        resp->err = ESP_ERR_INVALID_SIZE;
+        return ESP_OK;
+    }
+    size_t needed = resp->len + chunk + 1;
+    if (needed > resp->cap) {
+        size_t new_cap = resp->cap ? resp->cap : RESPONSE_SRAM_CAP;
+        while (new_cap < needed && new_cap < MAX_RESPONSE_BYTES + 1) {
+            size_t doubled = new_cap * 2;
+            new_cap = doubled > MAX_RESPONSE_BYTES + 1 ? MAX_RESPONSE_BYTES + 1 : doubled;
+        }
+        char *next = (new_cap > RESPONSE_SRAM_CAP)
+            ? heap_caps_malloc(new_cap, MALLOC_CAP_SPIRAM)
+            : malloc(new_cap);
+        if (!next) {
+            resp->err = ESP_ERR_NO_MEM;
+            return ESP_OK;
+        }
+        if (resp->data) {
+            memcpy(next, resp->data, resp->len);
+            heap_caps_free(resp->data);
+        }
+        resp->data = next;
+        resp->cap = new_cap;
+    }
+    memcpy(resp->data + resp->len, evt->data, chunk);
+    resp->len += chunk;
+    resp->data[resp->len] = '\0';
+    return ESP_OK;
 }
 
 static void upload_task(void *arg)
@@ -212,12 +263,15 @@ static void upload_task(void *arg)
 
         char url[160];
         snprintf(url, sizeof(url), "%s/api/v1/speech/understand", s_base_url);
+        http_response_t response = { .err = ESP_OK };
         esp_http_client_config_t hcfg = {
             .url = url,
             .method = HTTP_METHOD_POST,
             .timeout_ms = 30000,
             .buffer_size = 4096,
             .buffer_size_tx = 2048,
+            .event_handler = http_response_event_handler,
+            .user_data = &response,
         };
         esp_http_client_handle_t client = esp_http_client_init(&hcfg);
         esp_http_client_set_header(client, "Content-Type",
@@ -231,27 +285,19 @@ static void upload_task(void *arg)
         understand_result_t res;
         esp_err_t cb_err = ESP_OK;
         if (err == ESP_OK && status == 200) {
-            int rlen = esp_http_client_get_content_length(client);
-            if (rlen <= 0 || rlen > 64 * 1024) {
+            if (response.err != ESP_OK) {
+                cb_err = response.err;
+            } else if (response.len == 0) {
                 cb_err = ESP_FAIL;
             } else {
-                char *resp = (rlen > 8192)
-                    ? heap_caps_malloc(rlen + 1, MALLOC_CAP_SPIRAM)
-                    : malloc(rlen + 1);
-                if (!resp) {
-                    cb_err = ESP_ERR_NO_MEM;
-                } else {
-                    int n = esp_http_client_read_response(client, resp, rlen);
-                    resp[n > 0 ? n : 0] = '\0';
-                    fill_result_from_json(resp, &res);
-                    heap_caps_free(resp);
-                    if (res.sample_id[0] == '\0') cb_err = ESP_FAIL;
-                }
+                fill_result_from_json(response.data, &res);
+                if (res.sample_id[0] == '\0') cb_err = ESP_FAIL;
             }
         } else {
             cb_err = (err != ESP_OK) ? err : ESP_FAIL;
         }
         esp_http_client_cleanup(client);
+        heap_caps_free(response.data);
         heap_caps_free(body);
         if (s_cb) s_cb(cb_err == ESP_OK ? &res : NULL, cb_err);
     }

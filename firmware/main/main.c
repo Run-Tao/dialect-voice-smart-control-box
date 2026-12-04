@@ -3,7 +3,7 @@
  * IDLE → RECORDING → UPLOADING → DISPLAY_AND_EXECUTE → (FEEDBACK) → IDLE
  * 触发源双通道：BOOT 键(GPIO0) ISR 边沿 + 屏幕「按住说话」触摸事件，汇入同一事件队列。
  * 10s 上限由 audio_recorder 采集任务自动收尾；落盘/上传完成经回调回到本任务。
- * 执行门槛：confidence >= 0.7 且 intent == device_control（与云端契约一致）。
+ * 执行门槛：status=executed、confidence >= 0.85 且 intent == device_control。
  */
 #include <math.h>
 #include <assert.h>
@@ -16,6 +16,7 @@
 #include "board_pins.h"
 #include "driver/gpio.h"
 #include "esp_log.h"
+#include "esp_heap_caps.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
@@ -34,13 +35,13 @@ static const char *TAG = "app";
 #define WIFI_PASSWORD "YOUR_WIFI_PASSWORD"
 #endif
 #ifndef CLOUD_BASE_URL
-#define CLOUD_BASE_URL "http://192.168.1.100:8000"   /* 运行 backend 的 PC 局域网地址 */
+#define CLOUD_BASE_URL "http://192.168.1.100:8001"   /* 运行 backend 的 PC 局域网地址 */
 #endif
 #ifndef DEVICE_ID
 #define DEVICE_ID     "esp32-s3-001"
 #endif
 
-#define CONF_GATE 0.7f
+#define CONF_GATE 0.85f
 
 typedef enum {
     ST_IDLE = 0,
@@ -78,13 +79,23 @@ typedef struct {
 } app_event_t;
 
 static QueueHandle_t s_queue;
+static QueueHandle_t s_key_queue;
 static app_state_t s_state = ST_IDLE;
 static char s_last_sample_id[40];
 static int64_t s_last_press_us, s_last_release_us;
 
-static void post_event(const app_event_t *evt)
+static bool post_event(const app_event_t *evt)
 {
-    xQueueSend(s_queue, evt, pdMS_TO_TICKS(100));
+    if (xQueueSend(s_queue, evt, pdMS_TO_TICKS(100)) == pdTRUE) return true;
+    ESP_LOGE(TAG, "event queue full, type=%d", (int)evt->type);
+    return false;
+}
+
+static void recover_completion_post_failure(void)
+{
+    /* 回调任务无法交付完成事件时，主动解除 RECORDING/UPLOADING 等待。 */
+    s_state = ST_IDLE;
+    ui_manager_show_error("系统繁忙，请返回重试");
 }
 
 /* ---- 各任务上下文回调 → 事件队列 ---- */
@@ -97,7 +108,7 @@ static void recorder_saved_cb(const char *wav_path, const char *sample_id,
     snprintf(evt.rec.sample_id, sizeof(evt.rec.sample_id), "%s", sample_id);
     evt.rec.duration_ms = duration_ms;
     evt.rec.err = err;
-    post_event(&evt);
+    if (!post_event(&evt)) recover_completion_post_failure();
 }
 
 static void understand_done_cb(const understand_result_t *res, esp_err_t err)
@@ -105,7 +116,7 @@ static void understand_done_cb(const understand_result_t *res, esp_err_t err)
     app_event_t evt = { .type = EVT_UPLOAD_DONE };
     evt.up.err = err;
     if (res) evt.up.res = *res;
-    post_event(&evt);
+    if (!post_event(&evt)) recover_completion_post_failure();
 }
 
 static void wifi_state_cb(bool connected)
@@ -141,12 +152,10 @@ static void ui_retry(void)
 static void IRAM_ATTR key_isr_handler(void *arg)
 {
     (void)arg;
-    app_event_t evt = {
-        .type = (gpio_get_level(BSP_KEY_USER_GPIO) == BSP_KEY_ACTIVE_LEVEL)
-                    ? EVT_TALK_PRESS : EVT_TALK_RELEASE,
-    };
+    app_evt_type_t type = (gpio_get_level(BSP_KEY_USER_GPIO) == BSP_KEY_ACTIVE_LEVEL)
+        ? EVT_TALK_PRESS : EVT_TALK_RELEASE;
     BaseType_t yielded = pdFALSE;
-    xQueueSendFromISR(s_queue, &evt, &yielded);
+    xQueueSendFromISR(s_key_queue, &type, &yielded);
     portYIELD_FROM_ISR(yielded);
 }
 
@@ -166,21 +175,33 @@ static void beep(uint32_t freq_hz, uint32_t ms)
     board_bsp_audio_close_output();
 }
 
-static void execute_action(const understand_result_t *res)
+static bool execute_action(const understand_result_t *res)
 {
-    if (strcmp(res->intent, "device_control") != 0 || res->confidence < CONF_GATE) {
-        ESP_LOGW(TAG, "gate not passed (intent=%s conf=%.2f), display only",
-                 res->intent, res->confidence);
-        return;
+    if (strcmp(res->intent, "device_control") != 0 || res->confidence < CONF_GATE
+        || strcmp(res->status, "executed") != 0) {
+        ESP_LOGW(TAG, "gate not passed (intent=%s status=%s conf=%.2f), display only",
+                 res->intent, res->status, res->confidence);
+        return false;
     }
-    /* 演示绑定：扩展口1=灯，扩展口2=风扇；其余设备云端状态已更新，仅日志 */
-    if (strcmp(res->device, "light") == 0) {
-        board_bsp_exp_set(0, strcmp(res->action, "on") == 0);
-    } else if (strcmp(res->device, "fan") == 0) {
-        board_bsp_exp_set(1, strcmp(res->action, "on") == 0);
+    /* 仅灯/风扇的 on/off 有真实执行器；调节动作不得被误映射为关。 */
+    int exp_index = strcmp(res->device, "light") == 0 ? 0
+        : strcmp(res->device, "fan") == 0 ? 1 : -1;
+    bool is_on = strcmp(res->action, "on") == 0;
+    bool is_off = strcmp(res->action, "off") == 0;
+    if (exp_index >= 0 && (is_on || is_off)) {
+        esp_err_t err = board_bsp_exp_set((uint8_t)exp_index, is_on);
+        if (err != ESP_OK) {
+            ESP_LOGE(TAG, "GPIO action failed: %s", esp_err_to_name(err));
+            return false;
+        }
+    } else {
+        ESP_LOGI(TAG, "no local actuator for %s/%s, display only",
+                 res->device, res->action);
+        return false;
     }
-    ESP_LOGI(TAG, "execute %s/%s @%s conf=%.2f slots=%s",
+    ESP_LOGI(TAG, "action %s/%s @%s conf=%.2f slots=%s",
              res->device, res->action, res->location, res->confidence, res->slots_json);
+    return true;
 }
 
 /* ---- 状态机 ---- */
@@ -244,7 +265,12 @@ static void handle_event(const app_event_t *evt)
             break;
         }
         ui_manager_show_result(&evt->up.res);
-        execute_action(&evt->up.res);
+        bool executed = execute_action(&evt->up.res);
+        int64_t e2e_ms = (now - s_last_press_us) / 1000;
+        ESP_LOGI(TAG, "e2e sample=%s press_to_result_ms=%lld executed=%d heap_free=%lu psram_free=%lu",
+                 s_last_sample_id, (long long)e2e_ms, executed,
+                 (unsigned long)esp_get_free_heap_size(),
+                 (unsigned long)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
         s_state = ST_DISPLAY;
         break;
 
@@ -273,6 +299,12 @@ static void app_task(void *arg)
     (void)arg;
     app_event_t evt;
     for (;;) {
+        app_evt_type_t key_type;
+        if (xQueueReceive(s_key_queue, &key_type, 0) == pdTRUE) {
+            app_event_t key_evt = { .type = key_type };
+            handle_event(&key_evt);
+            continue;
+        }
         if (xQueueReceive(s_queue, &evt, pdMS_TO_TICKS(100)) == pdTRUE) {
             handle_event(&evt);
         } else if (s_state == ST_RECORDING) {
@@ -293,7 +325,8 @@ void app_main(void)
     ESP_ERROR_CHECK(board_bsp_init());
 
     s_queue = xQueueCreate(6, sizeof(app_event_t));
-    assert(s_queue);
+    s_key_queue = xQueueCreate(4, sizeof(app_evt_type_t));
+    assert(s_queue && s_key_queue);
 
     const ui_callbacks_t uicb = {
         .talk_press = ui_talk_press,

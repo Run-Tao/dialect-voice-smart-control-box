@@ -5,6 +5,7 @@ intent/slots.location/device/action(动词映射)/数值槽/dialect/confidence �
 """
 from __future__ import annotations
 
+import argparse
 import json
 import statistics
 import sys
@@ -21,8 +22,14 @@ ACTION_MAP = {"turn_on": "on", "turn_off": "off"}
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--profile", choices=["core", "full"], default="full")
+    args = parser.parse_args()
     manifest = json.loads((ENGINE / "data/corpus/manifest.json").read_text(encoding="utf-8"))
-    eng = CloudEngine(ENGINE)
+    eng = CloudEngine(ENGINE, command_profile=args.profile)
+    t_warm = time.perf_counter()
+    eng.warmup()
+    warmup_ms = (time.perf_counter() - t_warm) * 1000
     rows = []
     for rec in manifest:
         exp = rec["expected"]
@@ -36,7 +43,7 @@ def main() -> None:
         room_ok = slots.get("location") == exp["room"]
         slots_ok = all(slots.get(k) == v for k, v in exp["slots"].items())
         dialect_ok = res["dialect"] == ("cantonese" if rec["lang"] == "yue" else "mandarin")
-        gate_ok = res["confidence"] >= 0.7
+        gate_ok = res["status"] == "executed" and res["confidence"] >= eng.execute_threshold
         exact = intent_ok and room_ok and slots_ok and dialect_ok and gate_ok
         rows.append({"id": rec["id"], "lang": rec["lang"], "text": rec["text"],
                      "contract": res, "expected": exp, "intent_ok": intent_ok,
@@ -52,8 +59,11 @@ def main() -> None:
 
     summary = {
         "path": "cloud adapter (CloudEngine.understand)",
+        "profile": args.profile,
+        "execute_threshold": eng.execute_threshold,
         "corpus": "TTS 合成（zh-HK 粤语 + zh-CN 普通话），非真实录音",
         "n": len(rows),
+        "warmup_ms": round(warmup_ms, 1),
         "intent_accuracy": acc("intent_ok"),
         "intent_accuracy_yue": acc("intent_ok", "yue"),
         "intent_accuracy_zh": acc("intent_ok", "zh"),

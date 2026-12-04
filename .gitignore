@@ -5,6 +5,10 @@ sdkconfig
 sdkconfig.old
 dependencies.lock
 
+# Arduino / M5StickS3 构建产物
+firmware/m5sticks3/build/
+firmware/m5sticks3/dist/
+
 # Python
 __pycache__/
 *.pyc
