@@ -1,7 +1,7 @@
 # 云端服务（PC 版方言智能家居引擎适配层）
 
 本服务是「端云协同方言语音指令收录、转写与语义理解系统」的云端。
-**识别与理解不重建模型**：直接复用 `D:\Projects\dialect-smart-home` 的
+**识别与理解不重建模型**：直接复用同级目录 `../dialect-smart-home` 的
 `dialect_home.pipeline.Pipeline`（SenseVoice-small 粤语 ASR → 粤语归一化 → 封闭域规则 NLU → 模拟执行器），
 本目录只做三件事：HTTP 协议适配、WAV 语料存档、人工标注状态回写。
 
@@ -23,8 +23,8 @@ ESP32-S3 终端 ──{sample_id,is_correct}──▶ POST /api/v1/speech/feedba
 run_cloud.bat
 :: 方式二
 set PYTHONUTF8=1
-D:\Projects\dialect-smart-home\.venv\Scripts\python.exe -m pip install -r requirements.txt
-D:\Projects\dialect-smart-home\.venv\Scripts\python.exe -m uvicorn main:app --host 0.0.0.0 --port 8001 --workers 1
+..\dialect-smart-home\.venv\Scripts\python.exe -m pip install -r requirements.txt
+..\dialect-smart-home\.venv\Scripts\python.exe -m uvicorn main:app --host 0.0.0.0 --port 8001 --workers 1
 ```
 
 引擎依赖（funasr/onnxruntime/rapidfuzz/soundfile 等）随 PC 版工程安装；
@@ -128,16 +128,16 @@ dataset/
 
 ```bat
 :: 上传安全、采集元数据与真实数据指标（19项）
-D:\Projects\dialect-smart-home\.venv\Scripts\python.exe -m pytest test_main.py test_eval_real_dataset.py -q
+..\dialect-smart-home\.venv\Scripts\python.exe -m pytest test_main.py test_eval_real_dataset.py -q
 ```
 
 ```bash
 :: 云端契约链路：40 条合成语料 WAV → CloudEngine.understand → 契约字段逐项比对
-D:\Projects\dialect-smart-home\.venv\Scripts\python.exe eval_cloud.py --profile full
+..\dialect-smart-home\.venv\Scripts\python.exe eval_cloud.py --profile full
 :: 结果写入 eval_results_cloud.json（summary + 逐条 rows）
 
 :: 真人采集集验收：先按 speaker_id 划分 train/test，再运行
-D:\Projects\dialect-smart-home\.venv\Scripts\python.exe eval_real_dataset.py dataset\metadata.jsonl --split test
+..\dialect-smart-home\.venv\Scripts\python.exe eval_real_dataset.py dataset\metadata.jsonl --split test
 :: 输出会话成功率、错误动作率、抗噪误报率；说话人跨集或低置信执行时退出码2
 ```
 

@@ -63,7 +63,7 @@ D:\Run_Tao\M5StickS3_Hello\_tools\arduino-cli.exe upload ^
 ## 与 PC Web 控制台联调
 
 1. 先运行 `backend/run_cloud.bat`：FastAPI 云端引擎监听 `8001`，M5 与 Web 共用同一 Simulator。
-2. 再运行 `D:\Projects\dialect-smart-home\run_web.bat`：Flask 页面监听 `8000`，自动代理到 `8001`。
+2. 再运行同级目录下的 `../dialect-smart-home/run_web.bat`：Flask 页面监听 `8000`，自动代理到 `8001`。
 3. 将 `firmware/m5sticks3/config.h` 的 `CLOUD_BASE_URL` 改为 PC 局域网 IP 的 `8001` 端口，并填写 Wi-Fi。
 4. M5 按住 A 键录音、松开上传；PC 页面在 5 秒内显示识别结果、执行状态和设备状态。M5 的 A/B 标注也会同步到记录。
 5. 电脑麦克风和文本调试同样走云端引擎；页面“重置状态”同时重置 M5 与 Web 的模拟家居。
