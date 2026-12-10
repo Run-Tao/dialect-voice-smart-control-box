@@ -2,7 +2,7 @@
 
 **一句话状态**：已从 `DialectVoice_SZPI` 的 `origin/pc-dialect-engine` 检出至独立目录 `D:\Run_Tao\DialectHome_PC`，新增 `M5StickS3SerialExecutor` 串口同步执行器并切换为全屋 5 房间 × 6 设备模式，独立 `.venv` 依赖与 SenseVoice-Small + FSMN-VAD 模型均已就绪（**117 passed**）；**SenseVoice-Small 粤语音频 → NLU → M5StickS3 (`COM14`) 全链路实机通过（4/4，串口同步 2.5–5.4 ms）**，本地 Web 控制台（`http://127.0.0.1:8000`）已实测联动通过并处于运行中。
 
-**最后更新**：2026-12-10 20:26（第 6 轮展台兜底与全链路音频调理升级完成：① `audio.py` 新增 `condition_mic_audio()`（去直流 + 80 Hz 一阶高通去喷麦 + 安全峰值 AGC），接入浏览器与 M5 两条收音链路；② `server.py` 新增 `/api/demo_audio` 粤语音频实跑接口（直走本地 SenseVoice-Small ASR + M5 同步），`run_web.bat` 升级为开机双击自动弹浏览器；③ Web 新增「展台大屏」一键高对比大字模式与「粤语音频实跑」兜底按钮区；④ M5StickS3 固件升级至 **v0.5.1**（空闲 20s 轮播引导文案 + 35s 自动回全屋总览，免按键烧录 `COM14` 通过，`MIC_PROBE` 返回 `peak=1320, rms=364`）；实测 **127 passed** + 6/6 粤语音频实跑 + 弱音(0.08x) AGC 实测通过。）
+**最后更新**：2026-12-10 20:51（第 7 轮局域网无线直连改造完成：① `settings.yaml` 监听 `0.0.0.0:8000`，`server.py` 新增 `/api/m5/poll`（204/fmt=txt 轻量轮询）、`/api/m5/audio`（无线二进制 PCM 上行识别）、`/api/m5/wifi_config`（USB 一次写入 NVS 免烧录配网）与 `/api/network`（自动检测本机局域网 IP）；② M5StickS3 固件升级至 **v0.6.0** 并自动烧录 `COM14`（内置 `WiFi` + `HTTPClient` + `Preferences` NVS 持久化，拔掉数据线后凭内置电池无线双向同步与长按说话，未配网自动回退 USB 串口）；③ Web 顶部新增「无线配网」弹窗与 Wi-Fi IP/电量实时指示；实测 **129 passed** + `MIC_PROBE`/`WIFI_STATUS`/局域网接口实测全部通过。）
 
 ---
 
@@ -106,6 +106,15 @@
   - `run_web.bat` 升级为启动服务后自动探测 `/healthz` 并弹出浏览器控制台。
 - **M5StickS3 固件 v0.5.1**：新增展台待机自动引导（空闲 20 s 轮播中文操作提示，35 s 自动切回全屋 5 房总览），产物 `847,488 B`（SHA-256 `1B81A456F48D4FA36FA3CF09645AF1C0DF08F4D05FD99DE3EBE7F833D56527C2`）。
 - **实测验收**：`pytest tests -q` → **127 passed**（7.66 s）；`run_eval_robust.py` → **75/75 (100.0%)**；M5 v0.5.1 `MIC_PROBE` → `peak=1320, rms=364`；在线 SenseVoice 实跑 6/6 粤语 WAV + 弱音 0.08× AGC 实测通过并同步 `COM14`。
+
+### 2026-12-10 20:51 追加：第 7 轮局域网无线直连升级（脱离数据线）
+
+- **PC 局域网服务端**（`config/settings.yaml`、`server.py`、`m5_serial.py`）：
+  - 服务监听升级为 `0.0.0.0:8000`；新增 `/api/network`（自动发现局域网 IPv4，过滤 127/169.254/198.18 虚拟网卡）；
+  - 新增 `GET /api/m5/poll`（支持 `since=<rev>` 返回 `204` 零负载心跳与 `fmt=txt` 全屋状态无损同步）、`POST /api/m5/audio`（接收 M5 无线二进制 16 kHz PCM 识别并即时回传最新状态）、`POST /api/m5/wifi_config`（通过 USB 一次写入 `WIFI_SET_B64` 持久化至 M5 Flash NVS）。
+- **M5StickS3 固件 v0.6.0**：内置 `WiFi` + `HTTPClient` + `Preferences` NVS，支持拔掉 USB 数据线后纯无线双向同步 + 无线按住 `BtnA` 说粤语 + 底部电量与 Wi-Fi 状态显示，未连 Wi-Fi 时自动无缝回退 USB 串口。
+- **Web 控制台**（`web/`）：顶部新增「无线配网」弹窗（自动填入本机局域网 IP）及 `M5 Wi-Fi · IP · 电量%` 状态显示。
+- **实测验收**：`pytest tests -q` → **129 passed**（3.52 s）；`run_eval_robust.py` → **75/75 (100.0%)**；M5 v0.6.0 `COM14` 烧录、`esp32_serial_smoke.py --full`、`MIC_PROBE` (`peak=1312, rms=349`)、`WIFI_STATUS` 及局域网 IP `http://10.180.63.249:8000` 访问全部 PASS。
 
 ## 验证命令
 

@@ -19,6 +19,7 @@
       <span class="status-chip" id="serviceStatus"><i></i><span>正在连接</span></span>
       <span class="status-chip" id="asrStatus"><i></i><span>ASR 预热中</span></span>
       <span class="status-chip" id="m5Status"><i></i><span>M5 检测中</span></span>
+      <button type="button" class="status-chip chip-btn" id="wifiConfigBtn" title="配置 M5StickS3 连接同一局域网 Wi-Fi，拔掉数据线无线使用"><i></i><span>无线配网</span></button>
       <button type="button" class="status-chip chip-btn" id="ttsToggleBtn" data-state="ready" title="点击切换电脑端语音播报开/关"><i></i><span>语音播报 开</span></button>
       <button type="button" class="status-chip chip-btn" id="stageModeBtn" title="切换展台大屏模式（放大识别字幕与 5 房状态，Esc 退出）"><i></i><span>展台大屏</span></button>
       <span class="profile-chip">全屋 5 房同步模式</span>
@@ -130,7 +131,36 @@
     </aside>
   </main>
 
-  <footer><span>M5StickS3 (板载麦克风 + 彩屏 USB 双向同步) · 16 kHz WAV</span><span>支持 5 房间 × 6 类设备 + 4 大全屋场景自然粤语/普通话控制</span></footer>
+  <footer><span>M5StickS3 (Wi-Fi 局域网无线 / USB 双模同步) · 16 kHz WAV</span><span>支持 5 房间 × 6 类设备 + 4 大全屋场景自然粤语/普通话控制</span></footer>
+
+  <div id="wifiModal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="wifiModalTitle">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">WIRELESS LAN SETUP</p>
+          <h2 id="wifiModalTitle">M5StickS3 无线局域网配网</h2>
+        </div>
+        <button type="button" id="wifiCloseBtn" class="secondary-btn">关闭</button>
+      </div>
+      <p class="modal-tip">先用 USB 线连好 M5 写入一次 Wi-Fi（永久存入板载 Flash），连上后即可<strong>拔掉数据线</strong>无线手持说话。ESP32-S3 仅支持 <strong>2.4 GHz Wi-Fi</strong>；现场推荐使用手机 2.4G 热点或 Windows 移动热点（避免校园网隔离）。</p>
+      <form id="wifiForm" class="wifi-form">
+        <label>Wi-Fi / 热点名称（2.4 GHz SSID）
+          <input id="wifiSsid" type="text" required placeholder="例如：iPhone热点 / MyHotspot">
+        </label>
+        <label>Wi-Fi 密码（无密码可留空）
+          <input id="wifiPass" type="password" placeholder="输入热点密码">
+        </label>
+        <label>电脑局域网 IP（自动检测，可点选切换）
+          <input id="wifiHost" type="text" required placeholder="例如：192.168.137.1">
+          <div id="lanIpPills" class="ip-pills"></div>
+        </label>
+        <div id="wifiMsg" class="wifi-msg" role="status" aria-live="polite"></div>
+        <div class="modal-actions">
+          <button type="submit" id="wifiSaveBtn" class="primary-btn">写入 M5 并连接无线</button>
+        </div>
+      </form>
+    </div>
+  </div>
   <script src="/web/app.js"></script>
 </body>
 </html>

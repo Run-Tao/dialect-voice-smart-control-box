@@ -42,10 +42,10 @@ audio:
   max_record_seconds: 15
 
 server:
-  host: 127.0.0.1
+  host: 0.0.0.0              # 监听局域网，支持 M5StickS3 通过同一 Wi-Fi/热点无线双向连接
   port: 8000
   prewarm_asr: true          # 后台预热 ASR；文本端点无需等待模型
-  cloud_api_url: ""          # 留空=本机直接运行识别与 M5StickS3 USB 串口同步
+  cloud_api_url: ""          # 留空=本机直接运行识别与 M5StickS3 双向同步
 
 logging:
   interactions_file: data/results/interactions.jsonl

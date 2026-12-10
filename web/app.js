@@ -370,13 +370,22 @@ function updateM5Chip(m5) {
       recStatus.textContent = "正在识别来自 M5StickS3 的粤语…";
     } else {
       el.dataset.state = m5.last_sync_ok === false && m5.error ? "busy" : "ready";
-      el.querySelector("span").textContent = `M5StickS3 · ${m5.port || "USB"}`;
-      el.title = m5.error || "M5StickS3 USB 串口双向同步中（长按前键可手持说粤语）";
+      const bat = typeof m5.battery === "number" ? ` · ${m5.battery}%` : "";
+      if (m5.transport === "wifi") {
+        el.querySelector("span").textContent = `M5 Wi-Fi · ${m5.wifi_ip || "LAN"}${bat}`;
+        el.title = `M5StickS3 无线局域网直连（RSSI ${m5.wifi_rssi ?? "—"} dBm）`;
+      } else if (m5.transport === "wifi+usb") {
+        el.querySelector("span").textContent = `M5 Wi-Fi+USB${bat}`;
+        el.title = `Wi-Fi (${m5.wifi_ip}) + USB (${m5.port}) 双链路在线，可随时拔掉数据线`;
+      } else {
+        el.querySelector("span").textContent = `M5 USB · ${m5.port || "USB"}`;
+        el.title = m5.error || "M5StickS3 USB 串口双向同步中（点「无线配网」可脱离数据线）";
+      }
     }
   } else {
     el.dataset.state = "offline";
     el.querySelector("span").textContent = "M5 未连接";
-    el.title = m5.error || "未检测到 M5StickS3 串口";
+    el.title = m5.error || "未检测到 M5StickS3（请插 USB 或连接同一局域网 Wi-Fi）";
   }
 }
 
@@ -702,9 +711,77 @@ function toggleStageMode(force) {
 if (stageModeBtn) {
   stageModeBtn.addEventListener("click", () => toggleStageMode());
 }
+const wifiModal = document.getElementById("wifiModal");
+const wifiConfigBtn = document.getElementById("wifiConfigBtn");
+const wifiCloseBtn = document.getElementById("wifiCloseBtn");
+const wifiForm = document.getElementById("wifiForm");
+const wifiHostInput = document.getElementById("wifiHost");
+const lanIpPills = document.getElementById("lanIpPills");
+const wifiMsg = document.getElementById("wifiMsg");
+
+async function openWifiModal() {
+  if (!wifiModal) return;
+  wifiModal.hidden = false;
+  wifiMsg.textContent = "";
+  wifiMsg.className = "wifi-msg";
+  try {
+    const resp = await fetch("/api/network");
+    const data = await resp.json();
+    const ips = data.lan_ips || [];
+    if (ips.length && !wifiHostInput.value) wifiHostInput.value = ips[0];
+    lanIpPills.textContent = "";
+    ips.forEach(ip => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = ip;
+      b.addEventListener("click", () => { wifiHostInput.value = ip; });
+      lanIpPills.appendChild(b);
+    });
+  } catch (e) { /* 静默 */ }
+}
+
+if (wifiConfigBtn) wifiConfigBtn.addEventListener("click", openWifiModal);
+if (wifiCloseBtn) wifiCloseBtn.addEventListener("click", () => { wifiModal.hidden = true; });
+if (wifiModal) {
+  wifiModal.addEventListener("click", (e) => {
+    if (e.target === wifiModal) wifiModal.hidden = true;
+  });
+}
+if (wifiForm) {
+  wifiForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("wifiSaveBtn");
+    btn.disabled = true;
+    wifiMsg.className = "wifi-msg";
+    wifiMsg.textContent = "正在写入 M5StickS3 Flash…";
+    try {
+      const resp = await fetch("/api/m5/wifi_config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ssid: document.getElementById("wifiSsid").value.trim(),
+          password: document.getElementById("wifiPass").value,
+          host: wifiHostInput.value.trim(),
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) throw new Error(data.message || data.error || "配网失败");
+      wifiMsg.className = "wifi-msg ok";
+      wifiMsg.textContent = (data.message || "配网已写入") + " 待顶部状态变为 M5 Wi-Fi 后即可拔掉数据线！";
+      if (data.m5) updateM5Chip(data.m5);
+    } catch (err) {
+      wifiMsg.className = "wifi-msg err";
+      wifiMsg.textContent = err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
 window.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && document.body.classList.contains("stage-mode")) {
-    toggleStageMode(false);
+  if (e.key === "Escape") {
+    if (wifiModal && !wifiModal.hidden) wifiModal.hidden = true;
+    else if (document.body.classList.contains("stage-mode")) toggleStageMode(false);
   }
 });
 

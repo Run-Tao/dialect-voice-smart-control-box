@@ -220,3 +220,67 @@ def test_condition_mic_audio_agc_and_demo_audio_endpoint(monkeypatch):
     body = run_resp.get_json()
     assert body["status"] == "executed" and body["sample_id"] == "yue02"
     assert len(app.extensions["dialect_pipeline"].seen_clips) == 1
+
+
+def test_m5_wireless_lan_poll_audio_and_wifi_config(monkeypatch):
+    import numpy as np
+    from pathlib import Path
+    from dialect_home.executor.simulator import SimulatorExecutor
+    from dialect_home.pipeline import PipelineResult
+    from dialect_home.understand import CommandLibrary
+
+    class StubPipeLan(StubPipeline):
+        def __init__(self, settings):
+            super().__init__(settings)
+            self.settings = {"executor": {"type": "m5_serial"}}
+            self.executor = SimulatorExecutor()
+            self.lib = CommandLibrary(Path(__file__).resolve().parents[1] / "config" / "commands.yaml")
+            self.wifi_writes = []
+            self.executor.configure_wifi = lambda ssid, pw, host, port=8000: (
+                self.wifi_writes.append((ssid, pw, host, port)),
+                (True, f"saved {ssid}->{host}:{port}"),
+            )[1]
+
+        def process_audio(self, clip, **kwargs):
+            self.executor.state["living_room"]["light"]["on"] = True
+            return PipelineResult(
+                raw_text="帮我开客厅盏灯",
+                normalized_text="开客厅灯",
+                command={"device": "light", "action": "turn_on", "room": "living_room", "room_name": "客厅", "slots": {}},
+                status="executed",
+                ok=True,
+                feedback="已为你打开客厅的灯",
+                timings_ms={"asr": 180.0, "total": 185.0},
+            )
+
+    monkeypatch.setattr(server_mod, "Pipeline", StubPipeLan)
+    app = server_mod.create_app({"server": {"prewarm_asr": False, "port": 8000}})
+    client = app.test_client()
+
+    # 1. M5 Wi-Fi 轮询：首次返回 200 fmt=txt，并把 /healthz 标为 wifi 在线
+    r1 = client.get("/api/m5/poll?fmt=txt&ver=0.6.0&ip=192.168.137.42&bat=88&rssi=-48&since=-1")
+    assert r1.status_code == 200
+    txt = r1.data.decode("utf-8")
+    assert "REV=1\n" in txt and "R0=0,60," in txt
+    hz = client.get("/healthz").get_json()
+    assert hz["m5"]["connected"] is True and hz["m5"]["transport"] == "wifi"
+    assert hz["m5"]["wifi_ip"] == "192.168.137.42" and hz["m5"]["battery"] == 88
+
+    # 2. 相同 rev 返回 204 无负载
+    assert client.get("/api/m5/poll?fmt=txt&since=1").status_code == 204
+
+    # 3. 无线 POST 原始 int16 PCM 音频直接返回同步文本并触发事件记录
+    t = np.linspace(0, 0.3, 4800, dtype=np.float32)
+    pcm = (0.3 * np.sin(2 * np.pi * 440 * t) * 32767).astype("<i2").tobytes()
+    r_aud = client.post("/api/m5/audio?sr=16000&fmt=txt&ip=192.168.137.42&bat=88", data=pcm)
+    assert r_aud.status_code == 200
+    aud_txt = r_aud.data.decode("utf-8")
+    assert "R0=1,60," in aud_txt and "TBODY=已为你打开客厅的灯" in aud_txt
+    st = client.get("/api/state").get_json()
+    assert st["events"][-1]["source"] == "m5sticks3" and "Wi-Fi" in st["events"][-1]["device_id"]
+
+    # 4. /api/network 与 /api/m5/wifi_config 配网接口
+    assert client.get("/api/network").status_code == 200
+    r_cfg = client.post("/api/m5/wifi_config", json={"ssid": "Demo24G", "password": "pw", "host": "192.168.137.1"})
+    assert r_cfg.status_code == 200 and r_cfg.get_json()["ok"] is True
+    assert app.extensions["dialect_pipeline"].wifi_writes == [("Demo24G", "pw", "192.168.137.1", 8000)]

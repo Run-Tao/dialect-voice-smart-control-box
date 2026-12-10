@@ -377,3 +377,50 @@ body.stage-mode .dev-step { width: 22px; height: 22px; font-size: 13px; }
 body.stage-mode .history-text { font-size: 13px; }
 body.stage-mode #stageModeBtn { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 body.stage-mode #stageModeBtn i { background: var(--accent); }
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(6, 10, 15, .74);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.modal-backdrop[hidden] { display: none; }
+.modal-card {
+  width: min(480px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 22px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .48);
+}
+.modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.modal-tip { margin-top: 12px; padding: 10px 12px; border-left: 2px solid var(--accent-strong); border-radius: 0 6px 6px 0; background: #142220; color: var(--muted); font-size: 12px; line-height: 1.65; }
+.modal-tip strong { color: #d8f7ee; }
+.wifi-form { display: grid; gap: 13px; margin-top: 16px; }
+.wifi-form label { display: grid; gap: 6px; color: var(--muted); font-size: 12px; }
+.wifi-form input {
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-inset);
+  color: var(--text);
+}
+.ip-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.ip-pills button {
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface-raised);
+  color: var(--accent);
+  font-family: Consolas, monospace;
+  font-size: 11px;
+}
+.ip-pills button:hover { border-color: var(--accent); background: var(--accent-soft); }
+.wifi-msg { min-height: 20px; font-size: 12px; color: var(--muted); }
+.wifi-msg.ok { color: var(--ok); }
+.wifi-msg.err { color: var(--err); }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }

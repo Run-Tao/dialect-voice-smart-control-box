@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections import deque
 import inspect
 import json
+import socket
 import sys
 import tempfile
 import threading
@@ -18,11 +19,42 @@ from flask import Flask, Response, jsonify, request, send_from_directory
 ROOT = Path(__file__).resolve().parents[2]
 MAX_TEXT_LENGTH = 512
 SILENCE_RMS_THRESHOLD = 1e-4
+LAN_ROOM_ORDER = ("living_room", "bedroom", "kitchen", "bathroom", "study")
+M5_WIFI_TTL_SECONDS = 8.0
 sys.path.insert(0, str(ROOT / "src"))
 
-from dialect_home.audio import condition_mic_audio, load_wav, to_mono_16k  # noqa: E402
+from dialect_home.audio import AudioClip, condition_mic_audio, load_wav, to_mono_16k  # noqa: E402
 from dialect_home.pipeline import Pipeline, PipelineResult, load_settings  # noqa: E402
 from dialect_home.understand import Command  # noqa: E402
+
+
+def _detect_lan_ips() -> list[str]:
+    """收集本机可用局域网 IPv4（排除回环、链路本地与虚拟代理段 198.18.*）。"""
+    ips: list[str] = []
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ip = info[4][0]
+            if (ip.startswith(("127.", "169.254.", "198.18.", "0."))
+                    or ip in ips):
+                continue
+            ips.append(ip)
+    except OSError:
+        pass
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("10.255.255.255", 1))
+            primary = s.getsockname()[0]
+            if primary and not primary.startswith(("127.", "169.254.", "198.18.")):
+                if primary in ips:
+                    ips.remove(primary)
+                ips.insert(0, primary)
+    except OSError:
+        pass
+    return ips
+
+
+def _sanitize_kv(text: str, max_chars: int = 64) -> str:
+    return str(text or "").replace("\r", " ").replace("\n", " ").strip()[:max_chars]
 
 DEMO_AUDIO_SAMPLES = [
     {"id": "yue02", "label": "帮我开客厅盏灯", "wav": "data/corpus/yue02.wav"},
@@ -70,18 +102,190 @@ def create_app(settings: dict | None = None) -> Flask:
 
         threading.Thread(target=_prewarm, name="asr-prewarm", daemon=True).start()
 
+    lan_lock = threading.Lock()
+    lan_state = {
+        "rev": 1,
+        "view": "living_room",
+        "toast_id": 0,
+        "toast_tag": "",
+        "toast_title": "",
+        "toast_body": "",
+        "wifi_ip": "",
+        "wifi_rssi": None,
+        "battery": None,
+        "version": "",
+        "last_seen": 0.0,
+        "wifi_mic_state": "idle",
+    }
+
+    def _bump_lan(*, view: str | None = None, toast_tag: str | None = None,
+                  toast_title: str | None = None, toast_body: str | None = None) -> None:
+        with lan_lock:
+            lan_state["rev"] += 1
+            if view is not None:
+                lan_state["view"] = view
+            if toast_body is not None:
+                lan_state["toast_id"] += 1
+                lan_state["toast_tag"] = toast_tag or "ok"
+                lan_state["toast_title"] = _sanitize_kv(toast_title or "", 32)
+                lan_state["toast_body"] = _sanitize_kv(toast_body, 64)
+
+    def _bump_from_result(result_dict: dict) -> None:
+        status = result_dict.get("status", "rejected")
+        cmd = result_dict.get("command") or {}
+        fb = result_dict.get("feedback") or result_dict.get("error") or ""
+        if status == "executed":
+            dev = cmd.get("device", "")
+            act = cmd.get("action", "")
+            room = cmd.get("room") or "living_room"
+            room_name = cmd.get("room_name") or ""
+            if dev == "scene":
+                view = {"home": "living_room", "movie": "living_room",
+                        "sleep": "bedroom", "away": "overview"}.get(act, "overview")
+                _bump_lan(view=view, toast_tag="scene", toast_title="场景模式", toast_body=fb)
+            elif dev == "all" and act == "turn_off":
+                scope = (cmd.get("slots") or {}).get("scope", "house")
+                view = room if scope == "room" else "overview"
+                title = f"{room_name} · 全部关闭" if scope == "room" else "全屋总控"
+                _bump_lan(view=view, toast_tag="warn", toast_title=title, toast_body=fb)
+            else:
+                dev_cn = {"light": "灯", "ac": "空调", "curtain": "窗帘",
+                          "tv": "电视", "fan": "风扇", "socket": "插座"}.get(dev, dev)
+                _bump_lan(view=room, toast_tag="ok",
+                          toast_title=f"{room_name} · {dev_cn}", toast_body=fb)
+        else:
+            raw = (result_dict.get("raw_text") or fb or "未识别").strip()
+            prefix = {"rejected": "未识别: ", "needs_confirmation": "待确认: ",
+                      "unsupported": "未开放: ", "failed": "失败: "}.get(status, "")
+            tag = "err" if status == "failed" else "warn"
+            _bump_lan(toast_tag=tag, toast_title="未执行 · 提示", toast_body=prefix + raw)
+
+    def _build_lan_snapshot() -> tuple[dict, str]:
+        ex = getattr(pipe, "executor", None)
+        snap = ex.snapshot() if (ex is not None and hasattr(ex, "snapshot")) else {}
+        rooms_json = []
+        room_lines = []
+        for idx, rkey in enumerate(LAN_ROOM_ORDER):
+            devs = snap.get(rkey) or {}
+            l = devs.get("light") or {}
+            a = devs.get("ac") or {}
+            c = devs.get("curtain") or {}
+            t = devs.get("tv") or {}
+            f = devs.get("fan") or {}
+            s = devs.get("socket") or {}
+            vals = (
+                1 if l.get("on") else 0, int(l.get("brightness", 60)),
+                1 if a.get("on") else 0, int(a.get("temp", 26)),
+                1 if c.get("open") else 0,
+                1 if t.get("on") else 0, int(t.get("channel", 1)), int(t.get("volume", 20)),
+                1 if f.get("on") else 0, int(f.get("speed", 1)),
+                1 if s.get("on") else 0,
+            )
+            rooms_json.append({
+                "room": rkey,
+                "l": [vals[0], vals[1]],
+                "a": [vals[2], vals[3]],
+                "c": vals[4],
+                "t": [vals[5], vals[6], vals[7]],
+                "f": [vals[8], vals[9]],
+                "s": vals[10],
+            })
+            room_lines.append(f"R{idx}=" + ",".join(str(v) for v in vals))
+        with lan_lock:
+            meta = {
+                "rev": lan_state["rev"],
+                "view": lan_state["view"],
+                "toast_id": lan_state["toast_id"],
+                "toast_tag": lan_state["toast_tag"],
+                "toast_title": lan_state["toast_title"],
+                "toast_body": lan_state["toast_body"],
+            }
+        payload = {**meta, "rooms": rooms_json}
+        txt_lines = [
+            f"REV={meta['rev']}",
+            f"VIEW={meta['view']}",
+            f"TID={meta['toast_id']}",
+            f"TTAG={meta['toast_tag']}",
+            f"TTITLE={meta['toast_title']}",
+            f"TBODY={meta['toast_body']}",
+            *room_lines,
+        ]
+        return payload, "\n".join(txt_lines) + "\n"
+
+    def _touch_wifi_client() -> str:
+        ip = (request.args.get("ip") or request.remote_addr or "").strip()
+        ver = (request.args.get("ver") or "").strip()
+        bat_raw = request.args.get("bat")
+        rssi_raw = request.args.get("rssi")
+        with lan_lock:
+            lan_state["last_seen"] = time.monotonic()
+            if ip:
+                lan_state["wifi_ip"] = ip
+            if ver:
+                lan_state["version"] = ver
+            if bat_raw is not None:
+                try:
+                    b = int(bat_raw)
+                    if 0 <= b <= 100:
+                        lan_state["battery"] = b
+                except ValueError:
+                    pass
+            if rssi_raw is not None:
+                try:
+                    lan_state["wifi_rssi"] = int(rssi_raw)
+                except ValueError:
+                    pass
+            return lan_state["wifi_ip"] or ip
+
     def _m5_status(*, probe: bool = False) -> dict | None:
         ex = getattr(pipe, "executor", None)
         fn = getattr(ex, "status_dict", None)
-        if not callable(fn):
+        usb = None
+        if callable(fn):
+            try:
+                sig = inspect.signature(fn)
+                usb = fn(probe=probe) if "probe" in sig.parameters else fn()
+            except (TypeError, ValueError):
+                usb = fn()
+        with lan_lock:
+            wifi_online = (time.monotonic() - lan_state["last_seen"]) < M5_WIFI_TTL_SECONDS
+            wifi_info = {
+                "wifi_online": wifi_online,
+                "wifi_ip": lan_state["wifi_ip"] if wifi_online else "",
+                "wifi_rssi": lan_state["wifi_rssi"] if wifi_online else None,
+                "battery": lan_state["battery"] if wifi_online else None,
+                "wifi_view": lan_state["view"],
+                "wifi_mic_state": lan_state["wifi_mic_state"],
+            }
+        if usb is None and not wifi_online:
             return None
-        try:
-            sig = inspect.signature(fn)
-            if "probe" in sig.parameters:
-                return fn(probe=probe)
-        except (TypeError, ValueError):
-            pass
-        return fn()
+        base = dict(usb or {})
+        usb_connected = bool(base.get("connected", False))
+        if wifi_online and usb_connected:
+            transport = "wifi+usb"
+        elif wifi_online:
+            transport = "wifi"
+        elif usb_connected:
+            transport = "usb"
+        else:
+            transport = "offline"
+        base["connected"] = usb_connected or wifi_online
+        base["usb_connected"] = usb_connected
+        base["transport"] = transport
+        base["wifi_online"] = wifi_online
+        base["wifi_ip"] = wifi_info["wifi_ip"]
+        base["wifi_rssi"] = wifi_info["wifi_rssi"]
+        base["battery"] = wifi_info["battery"]
+        if not base.get("current_view"):
+            base["current_view"] = wifi_info["wifi_view"]
+        if wifi_info["wifi_mic_state"] != "idle":
+            base["mic_state"] = wifi_info["wifi_mic_state"]
+        elif "mic_state" not in base:
+            base["mic_state"] = "idle"
+        if wifi_online and not usb_connected:
+            base["last_sync_ok"] = True
+            base["error"] = ""
+        return base
 
     events_lock = threading.Lock()
     recent_events: deque[dict] = deque(maxlen=20)
@@ -121,7 +325,9 @@ def create_app(settings: dict | None = None) -> Flask:
         clip = condition_mic_audio(clip)
         result = pipe.process_audio(clip)
         result.timings_ms["audio_s"] = round(clip.duration, 2)
-        _record_event(result.to_dict(), "m5sticks3", device_id=dev_id)
+        rdict = result.to_dict()
+        _bump_from_result(rdict)
+        _record_event(rdict, "m5sticks3", device_id=dev_id)
 
     set_mic_cb = getattr(getattr(pipe, "executor", None), "set_mic_callback", None)
     if callable(set_mic_cb):
@@ -210,6 +416,7 @@ def create_app(settings: dict | None = None) -> Flask:
             result = pipe.process_audio(clip, _load_ms=load_ms, _wav_path=tmp)
             result.timings_ms["audio_s"] = round(clip.duration, 2)
             data = result.to_dict()
+            _bump_from_result(data)
             data["event_id"] = _record_event(data, "web_voice")
             return jsonify(data)
         finally:
@@ -251,6 +458,7 @@ def create_app(settings: dict | None = None) -> Flask:
         result = pipe.process_audio(clip, _load_ms=load_ms, _wav_path=item["path"])
         result.timings_ms["audio_s"] = round(clip.duration, 2)
         data = result.to_dict()
+        _bump_from_result(data)
         data["sample_id"] = sample_id
         data["audio_url"] = f"/api/demo_audio/{sample_id}.wav"
         data["event_id"] = _record_event(data, "demo_audio")
@@ -277,6 +485,7 @@ def create_app(settings: dict | None = None) -> Flask:
         except (ValueError, OverflowError):
             return jsonify({"error": "文本中的数字无法解析"}), 400
         data = result.to_dict()
+        _bump_from_result(data)
         data["event_id"] = _record_event(data, "web_text")
         return jsonify(data)
 
@@ -322,6 +531,7 @@ def create_app(settings: dict | None = None) -> Flask:
             "timings_ms": {"exec": exec_ms, "total": exec_ms},
         }
         eid = _record_event(result_dict, "web_panel")
+        _bump_from_result(result_dict)
         return jsonify({
             "ok": res.ok,
             "event_id": eid,
@@ -349,11 +559,105 @@ def create_app(settings: dict | None = None) -> Flask:
         text = str(payload.get("text", "")).strip()
         if tag not in {"listen", "busy", "info", "warn", "ok"} or not text:
             return jsonify({"ok": False, "error": "参数无效"}), 400
+        _bump_lan(toast_tag=tag, toast_title=("提示" if tag == "warn" else ""), toast_body=text[:48])
         fn = getattr(pipe.executor, "notify_info", None)
-        if not callable(fn):
-            return jsonify({"ok": False, "error": "当前执行器未连接 M5StickS3"}), 200
-        ok = fn(tag, text[:48])
+        ok = fn(tag, text[:48]) if callable(fn) else True
         return jsonify({"ok": bool(ok), "m5": _m5_status()})
+
+    @app.get("/api/network")
+    def network_info():
+        srv = settings.get("server", {})
+        return jsonify({
+            "lan_ips": _detect_lan_ips(),
+            "port": int(srv.get("port", 8000)),
+            "m5": _m5_status(),
+        })
+
+    @app.get("/api/m5/poll")
+    def m5_lan_poll():
+        _touch_wifi_client()
+        since_raw = request.args.get("since")
+        fmt = request.args.get("fmt", "json")
+        with lan_lock:
+            cur_rev = lan_state["rev"]
+        if since_raw is not None:
+            try:
+                if int(since_raw) == cur_rev:
+                    return Response(status=204)
+            except ValueError:
+                pass
+        payload, txt = _build_lan_snapshot()
+        if fmt == "txt":
+            return Response(txt, status=200, content_type="text/plain; charset=utf-8")
+        return jsonify(payload)
+
+    @app.post("/api/m5/audio")
+    def m5_lan_audio():
+        ip = _touch_wifi_client()
+        fmt = request.args.get("fmt", "json")
+        sr = int(request.args.get("sr", "16000") or 16000)
+        raw_body = request.get_data()
+        if not raw_body:
+            return jsonify({"error": "空音频请求"}), 400
+        with lan_lock:
+            lan_state["wifi_mic_state"] = "processing"
+        try:
+            t0 = time.perf_counter()
+            if raw_body[:4] == b"RIFF":
+                with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as fp:
+                    fp.write(raw_body)
+                    tmp = fp.name
+                try:
+                    clip = load_wav(tmp)
+                finally:
+                    Path(tmp).unlink(missing_ok=True)
+            else:
+                n_bytes = (len(raw_body) // 2) * 2
+                pcm = np.frombuffer(raw_body[:n_bytes], dtype="<i2").astype(np.float32) / 32768.0
+                clip = to_mono_16k(pcm, sr)
+            load_ms = (time.perf_counter() - t0) * 1000
+            rms = float(np.sqrt(np.mean(np.square(clip.samples)))) if len(clip.samples) else 0.0
+            dev_label = f"Wi-Fi · {ip}" if ip else "Wi-Fi"
+            if len(clip.samples) == 0 or rms < SILENCE_RMS_THRESHOLD:
+                res = PipelineResult(
+                    raw_text="",
+                    backend="m5-wifi-silence",
+                    status="rejected",
+                    error="未检测到有效人声",
+                    feedback="未检测到有效人声，请靠近 M5StickS3 再说一次",
+                    timings_ms={"load": round(load_ms, 1), "audio_s": round(clip.duration, 2), "total": round(load_ms, 1)},
+                )
+                rdict = res.to_dict()
+            else:
+                clip = condition_mic_audio(clip)
+                result = pipe.process_audio(clip, _load_ms=load_ms)
+                result.timings_ms["audio_s"] = round(clip.duration, 2)
+                rdict = result.to_dict()
+            _bump_from_result(rdict)
+            _record_event(rdict, "m5sticks3", device_id=dev_label)
+            payload, txt = _build_lan_snapshot()
+            if fmt == "txt":
+                return Response(txt, status=200, content_type="text/plain; charset=utf-8")
+            return jsonify({"result": rdict, "sync": payload})
+        finally:
+            with lan_lock:
+                lan_state["wifi_mic_state"] = "idle"
+
+    @app.post("/api/m5/wifi_config")
+    def m5_wifi_config():
+        payload = request.get_json(silent=True) or {}
+        ssid = str(payload.get("ssid", "")).strip()
+        password = str(payload.get("password", ""))
+        host = str(payload.get("host", "")).strip()
+        port = int(payload.get("port", settings.get("server", {}).get("port", 8000)))
+        if not host:
+            ips = _detect_lan_ips()
+            host = ips[0] if ips else ""
+        fn = getattr(pipe.executor, "configure_wifi", None)
+        if not callable(fn):
+            return jsonify({"ok": False, "error": "当前执行器不支持通过 USB 写入 Wi-Fi 配置"}), 400
+        ok, msg = fn(ssid, password, host, port)
+        return jsonify({"ok": ok, "message": msg, "host": host, "port": port, "m5": _m5_status()}), (200 if ok else 503)
 
     @app.get("/api/state")
     def state():
@@ -379,18 +683,26 @@ def create_app(settings: dict | None = None) -> Flask:
         allowed = {"living_room", "bedroom", "kitchen", "bathroom", "study", "overview"}
         if view not in allowed:
             return jsonify({"error": f"不支持的视图: {view}"}), 400
+        _bump_lan(view=view)
         fn = getattr(pipe.executor, "switch_room", None)
-        if not callable(fn):
+        m5_st = _m5_status()
+        usb_ok = fn(view) if (callable(fn) and (m5_st or {}).get("usb_connected", True)) else False
+        wifi_ok = bool((m5_st or {}).get("wifi_online", False))
+        ok = usb_ok or wifi_ok
+        if not callable(fn) and not wifi_ok:
             return jsonify({"ok": False, "error": "当前执行器未连接 M5StickS3"}), 400
-        ok = fn(view)
         return jsonify({"ok": ok, "view": view, "m5": _m5_status()}), (200 if ok else 503)
 
     @app.post("/api/m5/resync")
     def m5_resync():
+        _bump_lan(view="overview")
         fn = getattr(pipe.executor, "resync_all", None)
-        if not callable(fn):
+        m5_st = _m5_status()
+        usb_ok = fn() if (callable(fn) and (m5_st or {}).get("usb_connected", True)) else False
+        wifi_ok = bool((m5_st or {}).get("wifi_online", False))
+        ok = usb_ok or wifi_ok
+        if not callable(fn) and not wifi_ok:
             return jsonify({"ok": False, "error": "当前执行器不支持 M5 重同步"}), 400
-        ok = fn()
         return jsonify({"ok": ok, "m5": _m5_status()}), (200 if ok else 503)
 
     @app.post("/api/reset")
@@ -399,6 +711,7 @@ def create_app(settings: dict | None = None) -> Flask:
             return cloud_proxy("/api/v1/reset", body=b"")
         if hasattr(pipe.executor, "reset"):
             pipe.executor.reset()
+        _bump_lan(view="living_room", toast_tag="info", toast_title="", toast_body="虚拟家居状态已重置")
         return jsonify({"ok": True})
 
     return app
@@ -408,8 +721,12 @@ def main() -> None:
     settings = load_settings()
     app = create_app(settings)
     srv = settings.get("server", {})
-    print(f"方言智居 Web 服务: http://{srv.get('host', '127.0.0.1')}:{srv.get('port', 8000)}")
-    app.run(host=srv.get("host", "127.0.0.1"), port=srv.get("port", 8000), threaded=True)
+    host = srv.get("host", "0.0.0.0")
+    port = int(srv.get("port", 8000))
+    print(f"方言智居 Web 服务: http://127.0.0.1:{port} (监听 {host}:{port})")
+    for ip in _detect_lan_ips():
+        print(f"局域网访问地址 (供 M5StickS3 无线连接): http://{ip}:{port}")
+    app.run(host=host, port=port, threaded=True)
 
 
 if __name__ == "__main__":

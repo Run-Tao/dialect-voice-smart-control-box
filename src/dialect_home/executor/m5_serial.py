@@ -344,6 +344,30 @@ class M5StickS3SerialExecutor(SimulatorExecutor):
                 self.current_view = room
             return ok
 
+    def configure_wifi(self, ssid: str, password: str, host: str, port: int = 8000) -> tuple[bool, str]:
+        """通过 USB 串口向 M5StickS3 写入 Wi-Fi 与 PC 局域网地址（持久化到 NVS Flash，免重新烧录）。"""
+        ssid_clean = str(ssid or "").strip()
+        host_clean = str(host or "").strip()
+        if not ssid_clean or not host_clean:
+            return False, "Wi-Fi 名称与电脑局域网 IP 不能为空"
+        ssid_b64 = base64.b64encode(ssid_clean.encode("utf-8")).decode("ascii")
+        pass_b64 = base64.b64encode(str(password or "").encode("utf-8")).decode("ascii")
+        with self._lock:
+            seq = self._next_seq()
+            ok = self._send_line(
+                f"WIFI_SET_B64,{seq},{ssid_b64},{pass_b64},{host_clean},{int(port)}",
+                seq,
+                allow_resync=False,
+            )
+            if ok:
+                return True, f"已写入 M5StickS3（{ssid_clean} -> {host_clean}:{int(port)}），正在连接 Wi-Fi…"
+            return False, self.last_sync_error or "写入失败：请先插上 USB 数据线完成一次配网"
+
+    def clear_wifi(self) -> bool:
+        with self._lock:
+            seq = self._next_seq()
+            return self._send_line(f"WIFI_CLEAR,{seq}", seq, allow_resync=False)
+
     def probe_reconnect(self, min_interval: float = 3.0) -> bool:
         """热插拔轻探针：断连时按节流间隔尝试重新打开串口并静默恢复全屋状态。"""
         with self._lock:

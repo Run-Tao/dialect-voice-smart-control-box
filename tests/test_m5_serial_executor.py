@@ -292,3 +292,23 @@ def test_m5_mic_chunk_assembly_and_callback():
     assert got["sr"] == 16000
     assert len(got["pcm"]) == 4
     assert float(np.max(np.abs(got["pcm"]))) > 0.2
+
+
+def test_m5_serial_configure_wifi_base64():
+    import base64
+
+    holder = {}
+
+    def factory(port, baudrate, timeout=1.0):
+        ser = _FakeSerial(port, baudrate, timeout)
+        holder["ser"] = ser
+        return ser
+
+    ex = M5StickS3SerialExecutor(port="COM_FAKE", boot_wait=0.0, serial_factory=factory)
+    ok, msg = ex.configure_wifi("演示 热点,2.4G", "p@ss,123", "192.168.137.1", 8000)
+    assert ok is True and "192.168.137.1:8000" in msg
+    line = holder["ser"].written[-1]
+    parts = line.split(",")
+    assert parts[0] == "WIFI_SET_B64" and parts[4] == "192.168.137.1" and parts[5] == "8000"
+    assert base64.b64decode(parts[2]).decode("utf-8") == "演示 热点,2.4G"
+    assert base64.b64decode(parts[3]).decode("utf-8") == "p@ss,123"
