@@ -22,11 +22,14 @@ def main() -> None:
     parser.add_argument("--no-tts", action="store_true", default=True)
     parser.add_argument("--profile", choices=["core", "full"], default="full",
                         help="回归默认 full；core 用于六条演示命令验收")
+    parser.add_argument("--executor", choices=["simulator", "m5_serial"], default="simulator",
+                        help="离线评测默认 simulator，避免抢占 M5StickS3 串口")
     args = parser.parse_args()
 
     settings = load_settings()
     settings["asr"]["backend"] = args.backend
     settings["understand"]["command_profile"] = args.profile
+    settings["executor"]["type"] = args.executor
     settings["tts"]["enabled"] = False
     pipe = Pipeline(settings)
     t_warm = time.perf_counter()

@@ -152,6 +152,12 @@ class Pipeline:
                 result.status = "executed" if exec_res.ok else "failed"
                 result.ok = exec_res.ok
                 result.feedback = exec_res.message
+        if result.status != "executed" and hasattr(self.executor, "notify_info"):
+            tag = "err" if result.status == "failed" else "warn"
+            short_raw = (result.raw_text or result.feedback or "未识别").strip()
+            prefix = {"rejected": "未识别: ", "needs_confirmation": "待确认: ",
+                      "unsupported": "未开放: ", "failed": "失败: "}.get(result.status, "")
+            self.executor.notify_info(tag, prefix + short_raw)
         result.timings_ms["total"] = round(
             (time.perf_counter() - started_at) * 1000 + base_ms, 1)
         self.tts.speak(result.feedback)

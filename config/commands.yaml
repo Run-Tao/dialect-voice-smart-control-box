@@ -120,3 +120,28 @@ devices:
       turn_off:
         aliases: [关插座, 熄插座, 关插苏]
         feedback: "已关闭{room}的插座"
+
+  all:
+    name: 所有设备
+    aliases: [所有设备, 所有电器, 全屋, 全部设备, 全部电器]
+    actions:
+      turn_off:
+        aliases: [全部关闭, 全部关掉, 关掉全部, 关闭全部, 全关, 关掉所有, 关闭所有, 全屋关闭, 关掉全屋]
+        feedback: "已关闭{room}所有设备"
+
+  scene:
+    name: 场景模式
+    aliases: [场景模式, 场景]
+    actions:
+      home:
+        aliases: [回家模式, 回到家]
+        feedback: "已开启回家模式：客厅灯80%、空调25度、窗帘已开"
+      movie:
+        aliases: [观影模式, 电影模式]
+        feedback: "已开启观影模式：客厅灯调暗、窗帘已关、电视已开"
+      sleep:
+        aliases: [睡眠模式, 晚安模式, 睡觉模式]
+        feedback: "已开启睡眠模式：关闭公共区、卧室空调26度、窗帘已关"
+      away:
+        aliases: [离家模式, 外出模式]
+        feedback: "已开启离家模式：全屋所有设备已关闭"

@@ -12,6 +12,20 @@ _MODEL_ID = "iic/SenseVoiceSmall"
 _VAD_ID = "iic/speech_fsmn_vad_zh-cn-16k-common-pytorch"
 
 
+def _resolve_local_model(models_dir: Path, model_id: str) -> str:
+    """优先使用本地已下载的 ModelScope snapshot 目录，避免启动时联网核查。"""
+    slug = model_id.replace("/", "--")
+    candidates = [
+        models_dir / "models" / slug / "snapshots" / "master",
+        models_dir / slug / "snapshots" / "master",
+        models_dir / model_id,
+    ]
+    for path in candidates:
+        if (path / "model.pt").is_file():
+            return str(path)
+    return model_id
+
+
 class SenseVoiceBackend(AsrBackend):
     name = "sensevoice"
 
@@ -25,9 +39,11 @@ class SenseVoiceBackend(AsrBackend):
         torch.set_num_threads(num_threads if num_threads > 0 else (os.cpu_count() or 4))
         from funasr import AutoModel
 
+        model_ref = _resolve_local_model(models_dir, _MODEL_ID)
+        vad_ref = _resolve_local_model(models_dir, _VAD_ID)
         self.model = AutoModel(
-            model=_MODEL_ID,
-            vad_model=_VAD_ID,
+            model=model_ref,
+            vad_model=vad_ref,
             vad_kwargs={"max_single_segment_time": 30000},
             device=device,
             cache_dir=str(models_dir),

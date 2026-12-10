@@ -15,6 +15,8 @@ from dialect_home.pipeline import Pipeline, load_settings  # noqa: E402
 def main() -> None:
     settings = load_settings()
     settings["asr"]["backend"] = "mock"
+    settings["understand"]["command_profile"] = "full"
+    settings["executor"]["type"] = "simulator"
     settings["tts"]["enabled"] = False
     pipe = Pipeline(settings)
     data = json.loads((ROOT / "data/corpus/robust_dev.json").read_text(encoding="utf-8"))

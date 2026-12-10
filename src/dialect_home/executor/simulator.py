@@ -40,6 +40,19 @@ class SimulatorExecutor(Executor):
             return self._execute_locked(cmd, action_spec)
 
     def _execute_locked(self, cmd: Command, action_spec: dict) -> ExecResult:
+        if cmd.device == "all" and cmd.action == "turn_off":
+            scope = cmd.slots.get("scope", "house")
+            if scope == "room" and cmd.room in self.state:
+                self.state[cmd.room] = copy.deepcopy(DEFAULT_STATE)
+                msg = action_spec.get("feedback", "已关闭{room}所有设备").format(room=cmd.room_name)
+            else:
+                self.state = {r: copy.deepcopy(DEFAULT_STATE) for r in self.rooms}
+                msg = action_spec.get("feedback", "已关闭{room}所有设备").format(room="全屋")
+            return ExecResult(True, msg, self.snapshot())
+
+        if cmd.device == "scene":
+            return self._execute_scene_locked(cmd.action, action_spec)
+
         room = self.state.setdefault(cmd.room, copy.deepcopy(DEFAULT_STATE))
         dev = room.setdefault(cmd.device, copy.deepcopy(DEFAULT_STATE.get(cmd.device, {})))
         act, slots = cmd.action, cmd.slots
@@ -92,4 +105,29 @@ class SimulatorExecutor(Executor):
 
         msg = action_spec.get("feedback", "已执行").format(
             room=cmd.room_name, delta=slots.get("delta", 1), **dev)
+        return ExecResult(True, msg, self.snapshot())
+
+    def _execute_scene_locked(self, scene: str, action_spec: dict) -> ExecResult:
+        if scene == "home":
+            lr = self.state.setdefault("living_room", copy.deepcopy(DEFAULT_STATE))
+            lr["light"].update({"on": True, "brightness": 80})
+            lr["ac"].update({"on": True, "temp": 25})
+            lr["curtain"]["open"] = True
+        elif scene == "movie":
+            lr = self.state.setdefault("living_room", copy.deepcopy(DEFAULT_STATE))
+            lr["light"].update({"on": True, "brightness": 30})
+            lr["curtain"]["open"] = False
+            lr["tv"]["on"] = True
+        elif scene == "sleep":
+            for r in list(self.state.keys()):
+                self.state[r] = copy.deepcopy(DEFAULT_STATE)
+            br = self.state.setdefault("bedroom", copy.deepcopy(DEFAULT_STATE))
+            br["light"]["on"] = False
+            br["curtain"]["open"] = False
+            br["ac"].update({"on": True, "temp": 26})
+        elif scene == "away":
+            self.state = {r: copy.deepcopy(DEFAULT_STATE) for r in self.rooms}
+        else:
+            return ExecResult(False, f"模拟器不支持场景: {scene}")
+        msg = action_spec.get("feedback", f"已切换场景: {scene}")
         return ExecResult(True, msg, self.snapshot())

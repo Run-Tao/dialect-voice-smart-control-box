@@ -4,7 +4,7 @@
     "profile": "full",
     "corpus": "TTS 合成（粤语、普通话），非真实录音",
     "n": 40,
-    "warmup_ms": 28030.1,
+    "warmup_ms": 31366.3,
     "intent_accuracy": 100.0,
     "intent_accuracy_yue": 100.0,
     "intent_accuracy_zh": 100.0,
@@ -14,10 +14,10 @@
     "exec_success_rate": 100.0,
     "needs_confirmation_rate": 0.0,
     "unsupported_rate": 0.0,
-    "asr_ms_mean": 262.8,
-    "asr_ms_p95": 328.7,
-    "wall_ms_mean": 266.4,
-    "wall_ms_p95": 333.9
+    "asr_ms_mean": 666.3,
+    "asr_ms_p95": 820.8,
+    "wall_ms_mean": 671.4,
+    "wall_ms_p95": 829.5
   },
   "rows": [
     {
@@ -48,8 +48,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 578.9,
-      "wall_ms": 588.5
+      "asr_ms": 1108.2,
+      "wall_ms": 1122.7
     },
     {
       "id": "yue02",
@@ -79,8 +79,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 275.2,
-      "wall_ms": 279.4
+      "asr_ms": 620.3,
+      "wall_ms": 624.8
     },
     {
       "id": "yue03",
@@ -110,8 +110,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 296.4,
-      "wall_ms": 299.4
+      "asr_ms": 705.8,
+      "wall_ms": 710.1
     },
     {
       "id": "yue04",
@@ -141,8 +141,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 250.7,
-      "wall_ms": 254.3
+      "asr_ms": 557.9,
+      "wall_ms": 562.0
     },
     {
       "id": "yue05",
@@ -172,8 +172,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 328.7,
-      "wall_ms": 333.9
+      "asr_ms": 816.6,
+      "wall_ms": 827.8
     },
     {
       "id": "yue06",
@@ -203,8 +203,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 222.9,
-      "wall_ms": 225.8
+      "asr_ms": 707.8,
+      "wall_ms": 712.3
     },
     {
       "id": "yue07",
@@ -238,8 +238,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 248.6,
-      "wall_ms": 252.8
+      "asr_ms": 630.3,
+      "wall_ms": 634.2
     },
     {
       "id": "yue08",
@@ -273,8 +273,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 265.0,
-      "wall_ms": 268.4
+      "asr_ms": 560.9,
+      "wall_ms": 565.1
     },
     {
       "id": "yue09",
@@ -308,8 +308,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 332.2,
-      "wall_ms": 335.2
+      "asr_ms": 813.6,
+      "wall_ms": 817.9
     },
     {
       "id": "yue10",
@@ -343,8 +343,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 303.2,
-      "wall_ms": 307.1
+      "asr_ms": 753.3,
+      "wall_ms": 757.3
     },
     {
       "id": "yue11",
@@ -374,8 +374,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 238.9,
-      "wall_ms": 243.3
+      "asr_ms": 530.7,
+      "wall_ms": 537.2
     },
     {
       "id": "yue12",
@@ -405,8 +405,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 215.7,
-      "wall_ms": 219.2
+      "asr_ms": 565.4,
+      "wall_ms": 568.6
     },
     {
       "id": "yue13",
@@ -436,8 +436,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 251.8,
-      "wall_ms": 254.9
+      "asr_ms": 591.2,
+      "wall_ms": 595.9
     },
     {
       "id": "yue14",
@@ -467,8 +467,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 243.7,
-      "wall_ms": 246.8
+      "asr_ms": 538.1,
+      "wall_ms": 542.1
     },
     {
       "id": "yue15",
@@ -498,8 +498,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 241.8,
-      "wall_ms": 245.2
+      "asr_ms": 550.4,
+      "wall_ms": 555.0
     },
     {
       "id": "yue16",
@@ -529,8 +529,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 243.0,
-      "wall_ms": 248.0
+      "asr_ms": 705.7,
+      "wall_ms": 711.2
     },
     {
       "id": "yue17",
@@ -560,8 +560,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 245.8,
-      "wall_ms": 249.0
+      "asr_ms": 672.0,
+      "wall_ms": 675.9
     },
     {
       "id": "yue18",
@@ -591,8 +591,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 280.7,
-      "wall_ms": 285.0
+      "asr_ms": 584.0,
+      "wall_ms": 589.7
     },
     {
       "id": "yue19",
@@ -622,8 +622,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 241.9,
-      "wall_ms": 245.0
+      "asr_ms": 586.5,
+      "wall_ms": 591.1
     },
     {
       "id": "yue20",
@@ -653,8 +653,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 228.0,
-      "wall_ms": 231.2
+      "asr_ms": 652.5,
+      "wall_ms": 656.9
     },
     {
       "id": "yue21",
@@ -684,8 +684,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 233.4,
-      "wall_ms": 237.9
+      "asr_ms": 607.4,
+      "wall_ms": 612.2
     },
     {
       "id": "yue22",
@@ -715,8 +715,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 236.7,
-      "wall_ms": 240.0
+      "asr_ms": 676.9,
+      "wall_ms": 682.0
     },
     {
       "id": "yue23",
@@ -746,8 +746,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 263.6,
-      "wall_ms": 267.6
+      "asr_ms": 648.9,
+      "wall_ms": 653.2
     },
     {
       "id": "yue24",
@@ -777,8 +777,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 262.9,
-      "wall_ms": 266.4
+      "asr_ms": 654.7,
+      "wall_ms": 660.2
     },
     {
       "id": "yue25",
@@ -808,8 +808,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 312.0,
-      "wall_ms": 315.7
+      "asr_ms": 815.8,
+      "wall_ms": 820.6
     },
     {
       "id": "yue26",
@@ -843,8 +843,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 262.8,
-      "wall_ms": 266.0
+      "asr_ms": 502.7,
+      "wall_ms": 506.7
     },
     {
       "id": "zh01",
@@ -874,8 +874,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 241.8,
-      "wall_ms": 245.0
+      "asr_ms": 493.8,
+      "wall_ms": 497.1
     },
     {
       "id": "zh02",
@@ -905,8 +905,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 227.6,
-      "wall_ms": 230.7
+      "asr_ms": 533.1,
+      "wall_ms": 537.4
     },
     {
       "id": "zh03",
@@ -936,8 +936,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 209.7,
-      "wall_ms": 213.0
+      "asr_ms": 574.4,
+      "wall_ms": 578.6
     },
     {
       "id": "zh04",
@@ -971,8 +971,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 293.7,
-      "wall_ms": 296.7
+      "asr_ms": 698.7,
+      "wall_ms": 703.1
     },
     {
       "id": "zh05",
@@ -1006,8 +1006,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 268.1,
-      "wall_ms": 271.2
+      "asr_ms": 643.5,
+      "wall_ms": 647.4
     },
     {
       "id": "zh06",
@@ -1037,8 +1037,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 219.7,
-      "wall_ms": 223.3
+      "asr_ms": 784.4,
+      "wall_ms": 789.2
     },
     {
       "id": "zh07",
@@ -1068,8 +1068,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 225.9,
-      "wall_ms": 228.7
+      "asr_ms": 653.8,
+      "wall_ms": 662.5
     },
     {
       "id": "zh08",
@@ -1099,8 +1099,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 228.6,
-      "wall_ms": 231.3
+      "asr_ms": 820.8,
+      "wall_ms": 829.5
     },
     {
       "id": "zh09",
@@ -1130,8 +1130,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 241.3,
-      "wall_ms": 244.4
+      "asr_ms": 708.0,
+      "wall_ms": 713.7
     },
     {
       "id": "zh10",
@@ -1161,8 +1161,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 241.8,
-      "wall_ms": 244.8
+      "asr_ms": 727.5,
+      "wall_ms": 733.4
     },
     {
       "id": "zh11",
@@ -1192,8 +1192,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 231.7,
-      "wall_ms": 237.1
+      "asr_ms": 724.1,
+      "wall_ms": 728.3
     },
     {
       "id": "zh12",
@@ -1223,8 +1223,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 240.7,
-      "wall_ms": 243.9
+      "asr_ms": 603.6,
+      "wall_ms": 607.2
     },
     {
       "id": "zh13",
@@ -1258,8 +1258,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 257.8,
-      "wall_ms": 260.6
+      "asr_ms": 863.6,
+      "wall_ms": 867.8
     },
     {
       "id": "zh14",
@@ -1289,8 +1289,8 @@
       "exec_ok": true,
       "status": "executed",
       "needs_confirmation": false,
-      "asr_ms": 277.2,
-      "wall_ms": 280.9
+      "asr_ms": 663.9,
+      "wall_ms": 668.6
     }
   ]
 }

@@ -22,7 +22,9 @@ def main() -> None:
     parser.add_argument("--backend", choices=["sensevoice", "whisper", "mock"])
     parser.add_argument("--lang", choices=["auto", "yue", "zh"], default=None)
     parser.add_argument("--profile", choices=["core", "full"], default=None,
-                        help="core=六条核心命令（默认）；full=完整命令库")
+                        help="core=六条核心命令；full=完整命令库")
+    parser.add_argument("--executor", choices=["simulator", "m5_serial"], default=None,
+                        help="覆盖执行器类型（默认取 settings.yaml）")
     parser.add_argument("--no-tts", action="store_true")
     parser.add_argument("--json", action="store_true", help="以 JSON 输出结果")
     args = parser.parse_args()
@@ -32,18 +34,25 @@ def main() -> None:
         settings["asr"]["backend"] = args.backend
     if args.profile:
         settings["understand"]["command_profile"] = args.profile
+    if args.executor:
+        settings["executor"]["type"] = args.executor
     if args.no_tts:
         settings["tts"]["enabled"] = False
 
     pipe = Pipeline(settings)
-    if args.text:
-        result = pipe.process_text(args.text)
-    elif args.wav:
-        result = pipe.process_wav(args.wav, language=args.lang)
-    else:
-        print(f"录音 {args.mic:.0f} 秒，请说指令…")
-        clip = record(args.mic)
-        result = pipe.process_audio(clip, language=args.lang)
+    try:
+        if args.text:
+            result = pipe.process_text(args.text)
+        elif args.wav:
+            result = pipe.process_wav(args.wav, language=args.lang)
+        else:
+            print(f"录音 {args.mic:.0f} 秒，请说指令…")
+            clip = record(args.mic)
+            result = pipe.process_audio(clip, language=args.lang)
+    finally:
+        close = getattr(pipe.executor, "close", None)
+        if callable(close):
+            close()
 
     if args.json:
         print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))

@@ -109,6 +109,12 @@ class Understander:
     def parse_normalized(self, text: str) -> Command | None:
         if not text:
             return None
+        if NEGATED_CONTROL_GUARD.search(text) or NON_CONTROL_GUARD.search(text):
+            return None
+        # 精确全屋场景模式通道（回家/观影/睡眠/离家），受否定守卫约束且不允许与其他设备混说
+        scene_cmd = self._match_scene(text)
+        if scene_cmd is not None:
+            return scene_cmd
         # 锚检查在剔除设备/房间别名后的骨架上进行：否则「空调」自带的「调」会绕过锚
         anchor_text = text
         for spec in self.lib.devices.values():
@@ -118,8 +124,6 @@ class Understander:
             for alias in spec["aliases"]:
                 anchor_text = anchor_text.replace(alias, "")
         if not any(ch in anchor_text for ch in CONTROL_MORPHEMES):
-            return None
-        if NEGATED_CONTROL_GUARD.search(text) or NON_CONTROL_GUARD.search(text):
             return None
         # 同句出现多个明确房间/设备时无法确定执行对象，拒绝而不是取最高分
         if (len(self._exact_entity_keys(text, self.lib.rooms)) > 1
@@ -147,11 +151,46 @@ class Understander:
             return None
 
         if room_key is None:
+            if dev_key == "all":
+                slots = dict(slots)
+                slots["scope"] = "house"
+                return Command(
+                    device=dev_key, action=action, room=self.default_room, room_name="全屋",
+                    slots=slots, confidence=min(score, dev_score) / 100.0, matched_text=text,
+                )
             room_key = self.default_room
+        elif dev_key == "all":
+            slots = dict(slots)
+            slots["scope"] = "room"
         room_name = self.lib.rooms[room_key]["name"]
         return Command(
             device=dev_key, action=action, room=room_key, room_name=room_name,
             slots=slots, confidence=min(score, dev_score) / 100.0, matched_text=text,
+        )
+
+    def _match_scene(self, text: str) -> Command | None:
+        scene_spec = self.lib.devices.get("scene")
+        if not scene_spec:
+            return None
+        if re.search(r"(?:不要|不想|不用|别|唔好|唔要|唔使|咪).*(?:模式|回家|观影|睡眠|离家)", text):
+            return None
+        matched = [
+            act for act, spec in scene_spec["actions"].items()
+            if any(alias in text for alias in spec["aliases"])
+        ]
+        if len(matched) != 1:
+            return None
+        other_devs = self._exact_entity_keys(text, self.lib.devices) - {"scene"}
+        if other_devs:
+            return None
+        return Command(
+            device="scene",
+            action=matched[0],
+            room=self.default_room,
+            room_name="全屋",
+            slots={"scene": matched[0]},
+            confidence=1.0,
+            matched_text=text,
         )
 
     @staticmethod

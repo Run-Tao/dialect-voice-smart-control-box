@@ -6,6 +6,9 @@ def build_executor(cfg: dict) -> Executor:
     kind = cfg.get("type", "simulator")
     if kind == "simulator":
         return SimulatorExecutor()
+    if kind == "m5_serial":
+        from .m5_serial import M5StickS3SerialExecutor
+        return M5StickS3SerialExecutor(**cfg.get("m5_serial", {}))
     if kind == "mqtt":
         from .mqtt import MqttExecutor
         return MqttExecutor(**cfg.get("mqtt", {}))
