@@ -2,7 +2,7 @@
 
 **一句话状态**：已从 `DialectVoice_SZPI` 的 `origin/pc-dialect-engine` 检出至独立目录 `D:\Run_Tao\DialectHome_PC`，新增 `M5StickS3SerialExecutor` 串口同步执行器并切换为全屋 5 房间 × 6 设备模式，独立 `.venv` 依赖与 SenseVoice-Small + FSMN-VAD 模型均已就绪（**117 passed**）；**SenseVoice-Small 粤语音频 → NLU → M5StickS3 (`COM14`) 全链路实机通过（4/4，串口同步 2.5–5.4 ms）**，本地 Web 控制台（`http://127.0.0.1:8000`）已实测联动通过并处于运行中。
 
-**最后更新**：2026-12-10 20:51（第 7 轮局域网无线直连改造完成：① `settings.yaml` 监听 `0.0.0.0:8000`，`server.py` 新增 `/api/m5/poll`（204/fmt=txt 轻量轮询）、`/api/m5/audio`（无线二进制 PCM 上行识别）、`/api/m5/wifi_config`（USB 一次写入 NVS 免烧录配网）与 `/api/network`（自动检测本机局域网 IP）；② M5StickS3 固件升级至 **v0.6.0** 并自动烧录 `COM14`（内置 `WiFi` + `HTTPClient` + `Preferences` NVS 持久化，拔掉数据线后凭内置电池无线双向同步与长按说话，未配网自动回退 USB 串口）；③ Web 顶部新增「无线配网」弹窗与 Wi-Fi IP/电量实时指示；实测 **129 passed** + `MIC_PROBE`/`WIFI_STATUS`/局域网接口实测全部通过。）
+**最后更新**：2026-12-10 21:25（全套现场汇报与展示交付物已生成并归档至 `docs/汇报材料/`：10 页可编辑 16:9 宽屏 PPT `方言智居_现场汇报.pptx`、XeLaTeX 两遍编译 10 页 Beamer PDF `方言智居_现场汇报_Beamer.pdf`、3 分钟展台版 + 8 分钟答辩版逐字演讲稿 MD+Word、现场演示清单与评委 Q&A 速查卡 MD+Word、5 张 300 DPI 高清架构/实测/硬件配图，并完成逐页视觉核验与本地 Git 提交。）
 
 ---
 
@@ -115,6 +115,12 @@
 - **M5StickS3 固件 v0.6.0**：内置 `WiFi` + `HTTPClient` + `Preferences` NVS，支持拔掉 USB 数据线后纯无线双向同步 + 无线按住 `BtnA` 说粤语 + 底部电量与 Wi-Fi 状态显示，未连 Wi-Fi 时自动无缝回退 USB 串口。
 - **Web 控制台**（`web/`）：顶部新增「无线配网」弹窗（自动填入本机局域网 IP）及 `M5 Wi-Fi · IP · 电量%` 状态显示。
 - **实测验收**：`pytest tests -q` → **129 passed**（3.52 s）；`run_eval_robust.py` → **75/75 (100.0%)**；M5 v0.6.0 `COM14` 烧录、`esp32_serial_smoke.py --full`、`MIC_PROBE` (`peak=1312, rms=349`)、`WIFI_STATUS` 及局域网 IP `http://10.180.63.249:8000` 访问全部 PASS。
+
+### 2026-12-10 21:25 追加：全套现场汇报材料生成与归档（`docs/汇报材料/`）
+
+- **演示文稿**：10 页可编辑 16:9 深色展台风 PPT（`docs/汇报材料/方言智居_现场汇报.pptx`，每页内置讲者备注）+ 10 页中文 LaTeX Beamer PDF（`docs/汇报材料/方言智居_现场汇报_Beamer.pdf`，XeLaTeX 编译两遍通过，固定日期 `2026-12-10`，已视觉核验渲染页无溢出）。
+- **讲稿与速查卡**：双时长逐字演讲稿（3 分钟展台快闪版 + 8 分钟完整答辩版，MD + Word `.docx`）与一页纸现场演示清单 + 8 大评委 Q&A 速查卡（MD + Word `.docx`）。
+- **高清配图**（`docs/汇报材料/assets/`，300 DPI）：系统架构图（深/浅）、实测耗时与拒识对照图（深/浅）、M5StickS3 240×135 界面与按键示意图。
 
 ## 验证命令
 

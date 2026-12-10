@@ -1,0 +1,212 @@
+\documentclass[10pt,aspectratio=169]{beamer}
+\usepackage{ctex}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{xcolor}
+
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\setbeamertemplate{navigation symbols}{}
+\graphicspath{{assets/}}
+
+\definecolor{TealDark}{RGB}{22, 118, 98}
+\definecolor{NavyDark}{RGB}{24, 48, 82}
+\setbeamercolor{structure}{fg=NavyDark}
+\setbeamercolor{frametitle}{bg=NavyDark,fg=white}
+\setbeamercolor{title}{bg=NavyDark,fg=white}
+\setbeamercolor{block title}{bg=TealDark,fg=white}
+
+\title[方言智居 DialectHome]{方言智居 DialectHome}
+\subtitle{面向粤语与口音普通话的离线多房间智能家居语音终端与协同系统}
+\author{陶理}
+\institute{项目现场展示与阶段汇报}
+\date{2026-12-10}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{汇报提纲}
+  \tableofcontents
+\end{frame}
+
+\section{项目背景与目标}
+\begin{frame}{研究背景与核心痛点}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{现实痛点}
+        \begin{itemize}
+          \item 主流智能音箱依赖标准普通话与云端联网，粤语高频口语（\texttt{熄咗}、\texttt{冷气}、\texttt{较光啲}、\texttt{返到屋企}）支持薄弱。
+          \item 口音与同音误识频发（如 \texttt{较到→角到}、\texttt{窗帘→窗连}、\texttt{插座→插咗}）。
+          \item 家庭闲聊、抱怨（\texttt{灯太光}）或否定句（\texttt{唔好开灯}）误触发风险高。
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{本项目四大目标}
+        \begin{enumerate}
+          \item \textbf{真离线推理}：本地 SenseVoice-Small + FSMN-VAD 直载快照，断网实时响应。
+          \item \textbf{抗口音容错}：粤语词典归一化 + 拼音模糊双通道解析（NLU $<1\text{ ms}$）。
+          \item \textbf{宁拒勿误}：四重言语行为守卫 + 0.85 置信度门限。
+          \item \textbf{软硬闭环}：5 房间 $\times$ 6 设备 + 4 大场景同步至 M5StickS3 与 Web 大屏。
+        \end{enumerate}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{总体架构与核心技术}
+\begin{frame}{系统总体架构：端边协同闭环}
+  \centering
+  \includegraphics[width=0.96\textwidth,height=0.78\textheight,keepaspectratio]{arch_diagram_light.png}
+\end{frame}
+
+\begin{frame}{核心技术一：离线 ASR 与声学前端调理}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{本地离线部署（零联网启动）}
+        \begin{itemize}
+          \item 采用非自回归模型 \textbf{SenseVoice-Small}（936 MB），原生支持粤语（\texttt{yue}）与普通话自动语种检测。
+          \item 直载本地 \texttt{models/snapshots/master}，断网或代理异常时启动零失败。
+          \item 静音 RMS 门限（$<10^{-4}$）前置拦截，杜绝静音空跑推理。
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{声学前端调理与真实优化案例}
+        \begin{itemize}
+          \item 前端三步：\textbf{去直流} $\rightarrow$ \textbf{35 Hz 一阶高通} $\rightarrow$ \textbf{安全峰值 AGC}（最高 $8\times$，底噪 $<0.015$ 不放大）。
+          \item \textbf{实测案例}：早期 80 Hz 高通削弱男声基频（85–120 Hz），导致 \texttt{yue10}「较到」误识为「角到」。
+          \item 降截止频至 35 Hz 并补「角到/校到$\rightarrow$调到」后，模拟 $0.08\times$ 超弱音实测 \textbf{306.2 ms} 精准执行。
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{核心技术二：粤语双通道理解与四重安全门}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \begin{block}{粤语归一化 + 拼音模糊容错}
+        \begin{itemize}
+          \item \textbf{定点迭代词典}：繁转简 + 口语映射（\texttt{熄咗$\rightarrow$关了}、\texttt{熄晒$\rightarrow$全部关掉}、\texttt{冷气$\rightarrow$空调}、\texttt{返到屋企$\rightarrow$回家模式}）。
+          \item \textbf{数字与范围校验}：支持粤语「廿八$\rightarrow$28」，空调温度严格限制 16–30℃。
+          \item \textbf{模糊拼音域}：合并 \texttt{n/l}、\texttt{zh/z}、\texttt{ang/an}，吸收 \texttt{窗连/开等/插咗} 等 ASR 错字。
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{block}{四重安全拒识守卫（宁拒勿误）}
+        \begin{enumerate}
+          \item \textbf{控制语素锚}：剥离实体后须含控制动词，拦截闲聊。
+          \item \textbf{否定作用域}：拦截「唔好/咪/别/不要 + 动作」，带词边界防误伤「妈咪/特别」。
+          \item \textbf{言语行为守卫}：拦截抱怨（灯太光）、疑问（开咗未）、条件句。
+          \item \textbf{冲突与置信门}：多设备/多房间/多温度直接拒识，置信度 $\ge 0.85$ 方可执行。
+        \end{enumerate}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{硬件终端与实测验证}
+\begin{frame}{硬件终端：M5StickS3 v0.6.0 双模无线语音终端}
+  \begin{columns}[c]
+    \begin{column}{0.54\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{hardware_ui_mock.png}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{itemize}
+        \item \textbf{平台}：ESP32-S3-PICO-1（8M Flash + 8M OPI PSRAM），固件占用 Flash \textbf{46\%} / RAM \textbf{16\%}。
+        \item \textbf{板载收音}：ES8311 I2S 麦克风 16 kHz 直录 PSRAM（最长 6 s），按住 \texttt{BtnA} 渲染 16 柱动态波形。
+        \item \textbf{中文面板}：\texttt{efontCN\_12} + \texttt{M5Canvas} 防闪烁双缓冲、UTF-8 双行自动折行 Toast、空闲 20s 轮播引导。
+        \item \textbf{USB / Wi-Fi 双模}：支持无损全量同步、热插拔自愈及 2.4 GHz 局域网免烧录 NVS 配网。
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{实测验证：严格区分合成与公开真人语料}
+  \centering
+  \includegraphics[width=0.95\textwidth,height=0.56\textheight,keepaspectratio]{eval_charts_light.png}
+  \vspace{4pt}
+  \scriptsize
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    \textbf{评测项目} & \textbf{语料 / 口径} & \textbf{实测结果} & \textbf{补充说明} \\
+    \midrule
+    完整命令库 40 条语音 & 香港粤语/普通话 TTS 合成 & \textbf{40/40 (100\%)} & 意图/房间/槽位/完全一致 \\
+    鲁棒与对抗拒识 & 38 正样本 + 37 对抗负样本 & \textbf{38/38 \& 37/37 (100\%)} & 闲聊/否定/抱怨零误触 \\
+    在线音频实跑 + 弱音 AGC & 6 条 WAV + $0.08\times$ 弱音 & \textbf{7/7 执行成功} & ASR 均值 269.1 ms \\
+    真实域拒识（CNN 对照） & 2,744 段公开 FLEURS 真人粤语 & FAR \textbf{31.10\% $\rightarrow$ 7.02\%} & 误接受率下降 77.4\% \\
+    工程测试与硬件自检 & 双项目单测 + \texttt{COM14} 实机 & \textbf{481 passed} & ES8311 \texttt{peak=1312, rms=349} \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\section{现场演示与未来规划}
+\begin{frame}{全屋场景联动与现场 5 幕演示路线}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \begin{block}{5 幕实机演示流程（约 3 分钟）}
+        \begin{enumerate}
+          \item \textbf{场景一语多控}：长按 M5 说「返到屋企」$\rightarrow$ 客厅灯 80\% + 空调 25℃ + 开窗帘。
+          \item \textbf{口音纠错实跑}：运行「卧室冷气较到廿八度」$\rightarrow$ 展示「廿八」与「角到$\rightarrow$调到」。
+          \item \textbf{安全拒识展示}：「今日天气真系好好」「唔好开灯」$\rightarrow$ 橙色弹窗安全拦截。
+          \item \textbf{多端交互调参}：网页切房 / 微调温度亮度，按侧键切 5 房 30 设备总览。
+          \item \textbf{全屋一键关闭}：「熄晒所有电器」$\rightarrow$ 全屋清零闭环。
+        \end{enumerate}
+      \end{block}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \begin{block}{4 大粤语一语多控场景}
+        \begin{itemize}
+          \item \textbf{回家模式}：返到屋企 / 我返嚟啦
+          \item \textbf{观影模式}：观影模式 / 睇戏模式
+          \item \textbf{睡眠模式}：准备瞓觉 / 晚安模式
+          \item \textbf{离家模式}：熄晒所有电器 / 出门模式
+        \end{itemize}
+      \end{block}
+      \vspace{4pt}
+      \begin{block}{嘈杂展台兜底预案}
+        \begin{itemize}
+          \item 一键「展台大屏」2 米远距离可读；
+          \item 6 条粤语 WAV 真走本地 ASR 实跑；
+          \item 6 步「自动演示」解放双手讲解。
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{客观局限、后续规划与致谢}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{当前诚实局限}
+        \begin{itemize}
+          \item 40/40 与 6/6 音频准确率基于 TTS 合成语料，真人粤语命令正样本尚待规模化实采；
+          \item 尚未接入 220 V 实体强电继电器；
+          \item 当前为按键/空格触发，暂未集成免按键本地唤醒词。
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{下一阶段演进}
+        \begin{itemize}
+          \item 独立 2.4 GHz 热点下完成 v0.6.0 无线脱线压测；
+          \item 用 \texttt{collect\_human.py} 采集真人粤语多噪声语料；
+          \item 启用预留的 MQTT / Home Assistant 对接真实智能家电；
+          \item 复用 YAML 架构横向扩展闽南语、四川话。
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{12pt}
+  \centering
+  {\Large \textbf{感谢聆听 · 欢迎现场上手 M5StickS3 体验与提问！}}
+\end{frame}
+
+\end{document}
