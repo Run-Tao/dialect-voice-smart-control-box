@@ -2,7 +2,7 @@
 
 **一句话状态**：已从 `DialectVoice_SZPI` 的 `origin/pc-dialect-engine` 检出至独立目录 `D:\Run_Tao\DialectHome_PC`，新增 `M5StickS3SerialExecutor` 串口同步执行器并切换为全屋 5 房间 × 6 设备模式，独立 `.venv` 依赖与 SenseVoice-Small + FSMN-VAD 模型均已就绪（**117 passed**）；**SenseVoice-Small 粤语音频 → NLU → M5StickS3 (`COM14`) 全链路实机通过（4/4，串口同步 2.5–5.4 ms）**，本地 Web 控制台（`http://127.0.0.1:8000`）已实测联动通过并处于运行中。
 
-**最后更新**：2026-12-10 22:55（全套汇报材料已完成暖白瑞士编辑风审美重构：`docs/汇报材料/方言智居_现场汇报_极简重构版.pptx`、瑞士极简平面版 `方言智居_现场汇报_Beamer.pdf`、深翡翠曜石墨排版 Word 逐字稿与 Q&A 速查卡、5 张暖纸无缝融合 300 DPI 配图，全页经本机 PowerPoint COM 与 XeLaTeX 真实渲染逐页目检通过；同步升级全局 `ppt-maker` 技能默认审美规范。）
+**最后更新**：2026-12-10 23:57（按实物批注将 M5StickS3 产品图正面 `BtnA` 替换为细长蓝色物理条形按键，并同步更新 `方言智居_现场汇报_Beamer.pdf`、`方言智居_现场汇报.pptx`、`方言智居_现场汇报_极简重构版.pptx` 与全套演讲稿/速查卡表述。）
 
 ---
 
@@ -131,6 +131,11 @@
   - `docs/汇报材料/方言智居_现场汇报_Beamer.tex` / `.pdf`（10 页无阴影瑞士极简平面 Beamer，XeLaTeX 两遍编译 `pass1=0 pass2=0`，固定日期 `2026-12-10`，全 10 页视觉目检无溢出）；
   - `汇报逐字演讲稿_3分钟展台版与8分钟答辩版.docx` 与 `现场演示清单与评委QA速查卡.docx`（同步升级为 `HarmonyOS Sans SC` + 深翡翠/曜石墨三线表排版）。
 - **全局技能沉淀**：同步升级 `C:\Users\Taoli\.gemini\config\skills\ppt-maker\references\design-system.md` 与 `SKILL.md`，将暖白瑞士编辑风与反荧光/去默认阴影规则设为默认准则。
+
+### 2026-12-10 23:57 追加：按实物批注修正 M5StickS3 正面细长蓝色按键
+
+- 替换 `docs/汇报材料/assets/editorial_m5_product.png` 中旧版宽灰色 `M5` 块按键为 **M5StickS3 实物细长竖向蓝色条形按键（带凹槽与高光倒角）**，标注更新为「正面蓝色键 BtnA」。
+- 同步重新编译 `方言智居_现场汇报_Beamer.pdf`（XeLaTeX 两遍 `pass1=0 pass2=0`）、重生成 `方言智居_现场汇报.pptx` 与 `方言智居_现场汇报_极简重构版.pptx`、并同步两份 MD/Word 讲稿表述为「正面蓝色键」，均已渲染目检通过。
 
 ## 验证命令
 
