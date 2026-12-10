@@ -1,212 +1,506 @@
+% !TeX program = xelatex
 \documentclass[10pt,aspectratio=169]{beamer}
-\usepackage{ctex}
+
+\usepackage{xeCJK}
+\usepackage{fontspec}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{amsmath}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{tikz}
 \usepackage{xcolor}
+\usepackage{amsmath}
 
-\usetheme{Madrid}
-\usecolortheme{seahorse}
+% ---- Fonts (Exact static TTFs verified in C:\Windows\Fonts) ----
+\usefonttheme{professionalfonts}
+\setsansfont{HarmonyOS_Sans_SC_Regular.ttf}[
+  BoldFont=HarmonyOS_Sans_SC_Bold.ttf,
+  AutoFakeSlant=0.15
+]
+\setmainfont{HarmonyOS_Sans_SC_Regular.ttf}[
+  BoldFont=HarmonyOS_Sans_SC_Bold.ttf,
+  AutoFakeSlant=0.15
+]
+\setCJKsansfont{HarmonyOS_Sans_SC_Regular.ttf}[
+  BoldFont=HarmonyOS_Sans_SC_Bold.ttf,
+  AutoFakeSlant=0.15
+]
+\setCJKmainfont{HarmonyOS_Sans_SC_Regular.ttf}[
+  BoldFont=HarmonyOS_Sans_SC_Bold.ttf,
+  AutoFakeSlant=0.15
+]
+\newfontfamily\numfont{HarmonyOS_Sans_SC_Medium.ttf}[
+  BoldFont=HarmonyOS_Sans_SC_Bold.ttf
+]
+
+% ---- Warm Swiss Editorial Palette ----
+\definecolor{PaperBg}{HTML}{F6F4EF}
+\definecolor{StoneBg}{HTML}{ECE8DF}
+\definecolor{CardWhite}{HTML}{FFFFFF}
+\definecolor{CardBorder}{HTML}{E2DDD2}
+\definecolor{HairRule}{HTML}{D8D3C8}
+\definecolor{ObsidianBg}{HTML}{121417}
+\definecolor{DarkRule}{HTML}{2E343C}
+
+\definecolor{Ink}{HTML}{15181C}
+\definecolor{Slate}{HTML}{5C646D}
+\definecolor{Muted}{HTML}{8A9199}
+\definecolor{Ivory}{HTML}{F6F4EF}
+\definecolor{IvoryDim}{HTML}{B8B3AA}
+
+\definecolor{Jade}{HTML}{0E6251}
+\definecolor{JadeLight}{HTML}{52B79B}
+\definecolor{JadeSoft}{HTML}{E3EFEA}
+\definecolor{Terra}{HTML}{B84A39}
+
+% ---- Flat Custom Minimalist Theme (160mm x 90mm Beamer 16:9 Proportion) ----
+\usetheme{default}
 \setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{headline}{}
+\setbeamertemplate{footline}{}
+\setbeamertemplate{frametitle}{}
+\setbeamercolor{background canvas}{bg=PaperBg}
+\setbeamercolor{normal text}{fg=Ink}
+\setbeamersize{text margin left=8mm,text margin right=8mm}
 \graphicspath{{assets/}}
 
-\definecolor{TealDark}{RGB}{22, 118, 98}
-\definecolor{NavyDark}{RGB}{24, 48, 82}
-\setbeamercolor{structure}{fg=NavyDark}
-\setbeamercolor{frametitle}{bg=NavyDark,fg=white}
-\setbeamercolor{title}{bg=NavyDark,fg=white}
-\setbeamercolor{block title}{bg=TealDark,fg=white}
+% ---- Editorial Header & Footer (Calibrated for 160mm x 90mm) ----
+\newcommand{\edheader}[3]{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=west,inner sep=0pt,font=\numfont\bfseries\fontsize{6.2}{7.5}\selectfont,text=Jade]
+      at ([xshift=8mm,yshift=-5.2mm]current page.north west) {#1};
+    \node[anchor=east,inner sep=0pt,font=\numfont\fontsize{6.0}{7.5}\selectfont,text=Muted]
+      at ([xshift=-8mm,yshift=-5.2mm]current page.north east) {DIALECT HOME $\cdot$ 2026};
+    \draw[HairRule,line width=0.45pt]
+      ([xshift=8mm,yshift=-7.6mm]current page.north west) -- ([xshift=-8mm,yshift=-7.6mm]current page.north east);
+    \node[anchor=west,inner sep=0pt,font=\bfseries\fontsize{11.6}{14}\selectfont,text=Ink]
+      at ([xshift=8mm,yshift=-12.6mm]current page.north west) {#2};
+    \draw[HairRule,line width=0.4pt]
+      ([xshift=8mm,yshift=6.6mm]current page.south west) -- ([xshift=-8mm,yshift=6.6mm]current page.south east);
+    \node[anchor=west,inner sep=0pt,font=\fontsize{6.0}{7.5}\selectfont,text=Muted]
+      at ([xshift=8mm,yshift=3.8mm]current page.south west) {方言智居 DialectHome $\cdot$ 离线方言智能家居软硬协同系统};
+    \node[anchor=east,inner sep=0pt,font=\numfont\fontsize{6.2}{7.5}\selectfont,text=Slate]
+      at ([xshift=-8mm,yshift=3.8mm]current page.south east) {#3};
+  \end{tikzpicture}%
+  \vspace*{14.2mm}\par
+}
 
-\title[方言智居 DialectHome]{方言智居 DialectHome}
-\subtitle{面向粤语与口音普通话的离线多房间智能家居语音终端与协同系统}
+% Flat tonal card with left accent bar
+\newcommand{\edcard}[4]{%
+  \noindent\begin{tikzpicture}
+    \node[anchor=north west,fill=#1,draw=CardBorder,line width=0.35pt,
+          minimum width=\linewidth,inner sep=0pt] (box) {%
+      \begin{minipage}{\dimexpr\linewidth-8pt\relax}
+        \vspace{3.0pt}\hspace*{5pt}{\bfseries\fontsize{7.8}{9.8}\selectfont\color{Ink}#3}\\[1.6pt]
+        \hspace*{5pt}{\fontsize{6.7}{9.0}\selectfont\color{Slate}#4}\vspace{3.0pt}
+      \end{minipage}
+    };
+    \fill[#2] (box.north west) rectangle ([xshift=2.0pt]box.south west);
+  \end{tikzpicture}\par\vspace{2.6pt}
+}
+
+% Stacked KPI card with left accent bar
+\newcommand{\kpicard}[5]{%
+  \noindent\begin{tikzpicture}
+    \node[anchor=north west,fill=CardWhite,draw=CardBorder,line width=0.4pt,
+          minimum width=\linewidth,inner sep=0pt] (m) {%
+      \begin{minipage}{\dimexpr\linewidth-8pt\relax}
+        \vspace{2.2pt}\hspace*{5pt}{\numfont\bfseries\fontsize{13}{14.5}\selectfont\color{#1}#2}\\[1.0pt]
+        \hspace*{5pt}{\bfseries\fontsize{6.9}{8.8}\selectfont\color{Ink}#3}\\[1.0pt]
+        \hspace*{5pt}{\fontsize{5.9}{7.8}\selectfont\color{Muted}#4}\\[0.4pt]
+        \hspace*{5pt}{\fontsize{5.9}{7.8}\selectfont\color{Muted}#5}\vspace{2.2pt}
+      \end{minipage}
+    };
+    \fill[#1] (m.north west) rectangle ([xshift=2.0pt]m.south west);
+  \end{tikzpicture}\par\vspace{1.8pt}
+}
+
+% Frame 8 timeline stop helper
+\newcommand{\actstop}[6]{%
+  \node[circle,fill=#3,draw=PaperBg,line width=1.4pt,minimum size=6.2mm,inner sep=0pt,
+        font=\numfont\bfseries\fontsize{7.2}{8}\selectfont,text=white] at (#1+0.14,0) {#2};
+  \node[anchor=north west,inner sep=0pt,font=\bfseries\fontsize{8.0}{10}\selectfont,text=Ink] at (#1,-5.0) {#4};
+  \node[anchor=north west,inner sep=0pt,font=\fontsize{6.6}{9.2}\selectfont,text=Slate] at (#1,-9.5) {#5};
+  \node[anchor=north west,inner sep=0pt,font=\fontsize{6.6}{9.2}\selectfont,text=Slate] at (#1,-13.0) {#6};
+}
+
+% Frame 9 ledger row helper
+\newcommand{\ledgerrow}[5]{%
+  \noindent
+  \begin{minipage}[t]{0.06\textwidth}\vspace{0pt}{\numfont\fontsize{13}{15}\selectfont\color{Muted}#1}\end{minipage}%
+  \begin{minipage}[t]{0.40\textwidth}\vspace{0pt}%
+    {\bfseries\fontsize{7.9}{10.2}\selectfont\color{Ink}#2}\\[1.6pt]%
+    {\fontsize{6.5}{9.0}\selectfont\color{Slate}#3}%
+  \end{minipage}%
+  \begin{minipage}[t]{0.07\textwidth}\vspace{1.5pt}\centering{\color{Jade}\bfseries\normalsize$\rightarrow$}\end{minipage}%
+  \begin{minipage}[t]{0.46\textwidth}\vspace{0pt}%
+    {\bfseries\fontsize{7.9}{10.2}\selectfont\color{Jade}#4}\\[1.6pt]%
+    {\fontsize{6.5}{9.0}\selectfont\color{Slate}#5}%
+  \end{minipage}\par
+}
+
+% Frame 10 obsidian closing KPI column helper
+\newcommand{\closingkpi}[6]{%
+  \node[anchor=north west,inner sep=0pt,font=\numfont\bfseries\fontsize{18}{20}\selectfont,text=#3]
+    at ([xshift=#1mm,yshift=-18.5mm]current page.north west) {#2};
+  \node[anchor=north west,inner sep=0pt,font=\bfseries\fontsize{8.5}{11}\selectfont,text=Ivory]
+    at ([xshift=#1mm,yshift=-28.0mm]current page.north west) {#4};
+  \node[anchor=north west,inner sep=0pt,font=\fontsize{6.8}{9.5}\selectfont,text=IvoryDim]
+    at ([xshift=#1mm,yshift=-33.2mm]current page.north west) {#5};
+  \node[anchor=north west,inner sep=0pt,font=\fontsize{6.8}{9.5}\selectfont,text=IvoryDim]
+    at ([xshift=#1mm,yshift=-37.0mm]current page.north west) {#6};
+}
+
+\title{方言智居 DialectHome}
 \author{陶理}
-\institute{项目现场展示与阶段汇报}
 \date{2026-12-10}
 
 \begin{document}
 
-\begin{frame}
-  \titlepage
-\end{frame}
+% =========================================================================
+% FRAME 1: ARCHITECTURAL HERO COVER (Obsidian + Full-Bleed Photo Scrim)
+% =========================================================================
+{
+\setbeamercolor{background canvas}{bg=ObsidianBg}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=center,inner sep=0pt] at (current page.center) {%
+      \includegraphics[width=\paperwidth,height=\paperheight]{editorial_cover_hero.png}%
+    };
+    % Top running tag
+    \node[anchor=west,inner sep=0pt,font=\numfont\bfseries\fontsize{6.4}{8}\selectfont,text=JadeLight]
+      at ([xshift=10mm,yshift=-9.5mm]current page.north west) {OFFLINE DIALECT SMART HOME $\cdot$ 2026};
+    \draw[JadeLight,line width=1.0pt]
+      ([xshift=10mm,yshift=-12.2mm]current page.north west) -- ([xshift=26mm,yshift=-12.2mm]current page.north west);
 
-\begin{frame}{汇报提纲}
-  \tableofcontents
-\end{frame}
+    % Hero title
+    \node[anchor=west,inner sep=0pt,font=\bfseries\fontsize{28}{32}\selectfont,text=Ivory]
+      at ([xshift=10mm,yshift=-27mm]current page.north west) {方言智居};
+    \node[anchor=west,inner sep=0pt,font=\numfont\fontsize{13.5}{16}\selectfont,text=JadeLight]
+      at ([xshift=10.3mm,yshift=-37mm]current page.north west) {DialectHome};
+    \node[anchor=west,align=left,inner sep=0pt,font=\fontsize{9.4}{14}\selectfont,text=Ivory]
+      at ([xshift=10mm,yshift=-49.5mm]current page.north west) {%
+        面向粤语与口音普通话的\\
+        离线多房间智能家居语音终端与协同系统};
 
-\section{项目背景与目标}
-\begin{frame}{研究背景与核心痛点}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \begin{block}{现实痛点}
-        \begin{itemize}
-          \item 主流智能音箱依赖标准普通话与云端联网，粤语高频口语（\texttt{熄咗}、\texttt{冷气}、\texttt{较光啲}、\texttt{返到屋企}）支持薄弱。
-          \item 口音与同音误识频发（如 \texttt{较到→角到}、\texttt{窗帘→窗连}、\texttt{插座→插咗}）。
-          \item 家庭闲聊、抱怨（\texttt{灯太光}）或否定句（\texttt{唔好开灯}）误触发风险高。
-        \end{itemize}
-      \end{block}
+    % Metadata strictly inside obsidian scrim
+    \draw[IvoryDim!45!ObsidianBg,line width=0.45pt]
+      ([xshift=10mm,yshift=20mm]current page.south west) -- ([xshift=56mm,yshift=20mm]current page.south west);
+    \node[anchor=west,inner sep=0pt,font=\fontsize{6.8}{9}\selectfont,text=IvoryDim]
+      at ([xshift=10mm,yshift=15.4mm]current page.south west) {汇报人\ 陶理 \quad$\cdot$\quad 2026-12-10 \quad$\cdot$\quad 现场演示版};
+    \node[anchor=west,inner sep=0pt,font=\fontsize{6.3}{8.5}\selectfont,text=JadeLight]
+      at ([xshift=10mm,yshift=10.8mm]current page.south west) {SenseVoice-Small 离线引擎 \ $|$ \ 四重拒识 \ $|$ \ M5StickS3};
+  \end{tikzpicture}
+\end{frame}
+}
+
+% =========================================================================
+% FRAME 2: CONTEXT & GOALS
+% =========================================================================
+\begin{frame}[plain,t]
+  \edheader{01\quad CONTEXT \& GOALS}{商用音箱听不懂粤语且怕误触，离线双通道与软硬闭环是破局关键}{02 / 10}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.46\textwidth}
+      {\bfseries\fontsize{7.2}{9}\selectfont\color{Terra}现实痛点}\\[-3pt]
+      {\color{Terra}\rule{\linewidth}{0.85pt}}\vspace{6pt}
+
+      \noindent\begin{tabular}{@{}p{10mm}@{}p{\dimexpr\linewidth-10mm\relax}@{}}
+        {\numfont\fontsize{18}{20}\selectfont\color{Terra}01} &
+        {\bfseries\fontsize{8.8}{11.5}\selectfont\color{Ink}粤语口语与同音错字频发}\\[3pt]
+        & {\fontsize{7.2}{10.8}\selectfont\color{Slate}主流音箱面向标准普通话，高频粤语词（熄咗、冷气、较光啲、返到屋企）难以直控；ASR 亦常出现近音误识（较到$\rightarrow$角到、窗帘$\rightarrow$窗连）。}
+      \end{tabular}
+
+      \vspace{7pt}{\color{HairRule}\rule{\linewidth}{0.45pt}}\vspace{8pt}
+
+      \noindent\begin{tabular}{@{}p{10mm}@{}p{\dimexpr\linewidth-10mm\relax}@{}}
+        {\numfont\fontsize{18}{20}\selectfont\color{Terra}02} &
+        {\bfseries\fontsize{8.8}{11.5}\selectfont\color{Ink}强依赖云端且误触发代价高}\\[3pt]
+        & {\fontsize{7.2}{10.8}\selectfont\color{Slate}断网即失效并存在家庭语音隐私担忧；日常闲聊、抱怨（灯太光）或否定句（唔好开灯）若误开电器，体验断崖下降。}
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.04\textwidth}
+      \centering\color{HairRule}\rule{0.45pt}{56mm}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \begin{block}{本项目四大目标}
-        \begin{enumerate}
-          \item \textbf{真离线推理}：本地 SenseVoice-Small + FSMN-VAD 直载快照，断网实时响应。
-          \item \textbf{抗口音容错}：粤语词典归一化 + 拼音模糊双通道解析（NLU $<1\text{ ms}$）。
-          \item \textbf{宁拒勿误}：四重言语行为守卫 + 0.85 置信度门限。
-          \item \textbf{软硬闭环}：5 房间 $\times$ 6 设备 + 4 大场景同步至 M5StickS3 与 Web 大屏。
-        \end{enumerate}
-      \end{block}
+      {\bfseries\fontsize{7.2}{9}\selectfont\color{Jade}核心设计目标}\\[-3pt]
+      {\color{Jade}\rule{\linewidth}{0.85pt}}\vspace{5pt}
+
+      \edcard{CardWhite}{Jade}{01\ \ 真离线实时推理}{本地直载 SenseVoice-Small 快照，断网在线实跑均值 269 ms}
+      \edcard{StoneBg}{Jade}{02\ \ 抗口音双通道理解}{粤语口语词典 + 拼音模糊容错，亚毫秒确定性解析（$< 1$ ms）}
+      \edcard{CardWhite}{Jade}{03\ \ 四重安全拒识守卫}{控制语素锚 + 否定边界 + 言语行为守卫，37/37 对抗零误触}
+      \edcard{StoneBg}{Jade}{04\ \ 软硬协同双向闭环}{5 房 $\times$ 6 设备 + 4 大场景，M5StickS3 彩屏与 Web 大屏同步}
     \end{column}
   \end{columns}
 \end{frame}
 
-\section{总体架构与核心技术}
-\begin{frame}{系统总体架构：端边协同闭环}
+% =========================================================================
+% FRAME 3: ARCHITECTURE
+% =========================================================================
+\begin{frame}[plain,t]
+  \edheader{02\quad ARCHITECTURE}{端边协同闭环：手持收音 $\rightarrow$ 声学调理与离线推理 $\rightarrow$ 全屋无损同步}{03 / 10}
   \centering
-  \includegraphics[width=0.96\textwidth,height=0.78\textheight,keepaspectratio]{arch_diagram_light.png}
+  \vspace{1mm}
+  \includegraphics[width=0.98\textwidth,height=0.67\textheight,keepaspectratio]{editorial_arch.png}
 \end{frame}
 
-\begin{frame}{核心技术一：离线 ASR 与声学前端调理}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \begin{block}{本地离线部署（零联网启动）}
-        \begin{itemize}
-          \item 采用非自回归模型 \textbf{SenseVoice-Small}（936 MB），原生支持粤语（\texttt{yue}）与普通话自动语种检测。
-          \item 直载本地 \texttt{models/snapshots/master}，断网或代理异常时启动零失败。
-          \item 静音 RMS 门限（$<10^{-4}$）前置拦截，杜绝静音空跑推理。
-        \end{itemize}
-      \end{block}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \begin{block}{声学前端调理与真实优化案例}
-        \begin{itemize}
-          \item 前端三步：\textbf{去直流} $\rightarrow$ \textbf{35 Hz 一阶高通} $\rightarrow$ \textbf{安全峰值 AGC}（最高 $8\times$，底噪 $<0.015$ 不放大）。
-          \item \textbf{实测案例}：早期 80 Hz 高通削弱男声基频（85–120 Hz），导致 \texttt{yue10}「较到」误识为「角到」。
-          \item 降截止频至 35 Hz 并补「角到/校到$\rightarrow$调到」后，模拟 $0.08\times$ 超弱音实测 \textbf{306.2 ms} 精准执行。
-        \end{itemize}
-      \end{block}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{核心技术二：粤语双通道理解与四重安全门}
-  \begin{columns}[T]
-    \begin{column}{0.49\textwidth}
-      \begin{block}{粤语归一化 + 拼音模糊容错}
-        \begin{itemize}
-          \item \textbf{定点迭代词典}：繁转简 + 口语映射（\texttt{熄咗$\rightarrow$关了}、\texttt{熄晒$\rightarrow$全部关掉}、\texttt{冷气$\rightarrow$空调}、\texttt{返到屋企$\rightarrow$回家模式}）。
-          \item \textbf{数字与范围校验}：支持粤语「廿八$\rightarrow$28」，空调温度严格限制 16–30℃。
-          \item \textbf{模糊拼音域}：合并 \texttt{n/l}、\texttt{zh/z}、\texttt{ang/an}，吸收 \texttt{窗连/开等/插咗} 等 ASR 错字。
-        \end{itemize}
-      \end{block}
-    \end{column}
-    \begin{column}{0.49\textwidth}
-      \begin{block}{四重安全拒识守卫（宁拒勿误）}
-        \begin{enumerate}
-          \item \textbf{控制语素锚}：剥离实体后须含控制动词，拦截闲聊。
-          \item \textbf{否定作用域}：拦截「唔好/咪/别/不要 + 动作」，带词边界防误伤「妈咪/特别」。
-          \item \textbf{言语行为守卫}：拦截抱怨（灯太光）、疑问（开咗未）、条件句。
-          \item \textbf{冲突与置信门}：多设备/多房间/多温度直接拒识，置信度 $\ge 0.85$ 方可执行。
-        \end{enumerate}
-      \end{block}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\section{硬件终端与实测验证}
-\begin{frame}{硬件终端：M5StickS3 v0.6.0 双模无线语音终端}
-  \begin{columns}[c]
-    \begin{column}{0.54\textwidth}
-      \centering
-      \includegraphics[width=\textwidth]{hardware_ui_mock.png}
+% =========================================================================
+% FRAME 4: ACOUSTICS & OFFLINE ASR
+% =========================================================================
+\begin{frame}[plain,t]
+  \edheader{03\quad ACOUSTICS \& OFFLINE ASR}{35 Hz 高通 + 安全 AGC 解决男声误识，0.08$\times$ 极弱音 306 ms 精准执行}{04 / 10}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.53\textwidth}
+      \vspace{0.5mm}
+      \includegraphics[width=\linewidth]{editorial_agc_wave.png}
     \end{column}
     \begin{column}{0.44\textwidth}
-      \begin{itemize}
-        \item \textbf{平台}：ESP32-S3-PICO-1（8M Flash + 8M OPI PSRAM），固件占用 Flash \textbf{46\%} / RAM \textbf{16\%}。
-        \item \textbf{板载收音}：ES8311 I2S 麦克风 16 kHz 直录 PSRAM（最长 6 s），按住 \texttt{BtnA} 渲染 16 柱动态波形。
-        \item \textbf{中文面板}：\texttt{efontCN\_12} + \texttt{M5Canvas} 防闪烁双缓冲、UTF-8 双行自动折行 Toast、空闲 20s 轮播引导。
-        \item \textbf{USB / Wi-Fi 双模}：支持无损全量同步、热插拔自愈及 2.4 GHz 局域网免烧录 NVS 配网。
-      \end{itemize}
+      \vspace{0.5mm}
+      {\color{Jade}\rule{\linewidth}{0.65pt}}\\[2.5pt]
+      {\bfseries\fontsize{8.2}{10.5}\selectfont\color{Ink}零联网离线直载}\\[1.5pt]
+      {\fontsize{6.8}{9.8}\selectfont\color{Slate}SenseVoice-Small (936 MB) + FSMN-VAD 直读本地 \texttt{snapshots/master}；静音 $\mathrm{RMS}<10^{-4}$ 前置拦截，不空跑推理。}
+
+      \vspace{4.5pt}
+      {\color{Terra}\rule{\linewidth}{0.95pt}}\\[2.5pt]
+      {\bfseries\fontsize{8.2}{10.5}\selectfont\color{Terra}真实排障：80 Hz $\rightarrow$ 35 Hz 男声基频保真}\\[1.5pt]
+      {\fontsize{6.8}{9.8}\selectfont\color{Slate}初版 80 Hz 高通切入男声基频（85--120 Hz），致 \texttt{yue10}「较到」误识为「角到」。降至 35 Hz 并补词典容错后 6/6 全通。}
+
+      \vspace{4.5pt}
+      {\color{Jade}\rule{\linewidth}{0.65pt}}\\[2.5pt]
+      {\bfseries\fontsize{8.2}{10.5}\selectfont\color{Ink}极弱音麦克风实测验证}\\[1.5pt]
+      {\fontsize{6.8}{9.8}\selectfont\color{Slate}仅当峰值 $> 0.015$ 才启用 AGC（$\le 8\times$，不放大底噪）；模拟 $0.08\times$ 极弱音叠加直流偏置，实测 \textbf{306.2 ms} 精准开灯。}
     \end{column}
   \end{columns}
 \end{frame}
 
-\begin{frame}{实测验证：严格区分合成与公开真人语料}
-  \centering
-  \includegraphics[width=0.95\textwidth,height=0.56\textheight,keepaspectratio]{eval_charts_light.png}
-  \vspace{4pt}
-  \scriptsize
-  \begin{tabular}{@{}llll@{}}
-    \toprule
-    \textbf{评测项目} & \textbf{语料 / 口径} & \textbf{实测结果} & \textbf{补充说明} \\
-    \midrule
-    完整命令库 40 条语音 & 香港粤语/普通话 TTS 合成 & \textbf{40/40 (100\%)} & 意图/房间/槽位/完全一致 \\
-    鲁棒与对抗拒识 & 38 正样本 + 37 对抗负样本 & \textbf{38/38 \& 37/37 (100\%)} & 闲聊/否定/抱怨零误触 \\
-    在线音频实跑 + 弱音 AGC & 6 条 WAV + $0.08\times$ 弱音 & \textbf{7/7 执行成功} & ASR 均值 269.1 ms \\
-    真实域拒识（CNN 对照） & 2,744 段公开 FLEURS 真人粤语 & FAR \textbf{31.10\% $\rightarrow$ 7.02\%} & 误接受率下降 77.4\% \\
-    工程测试与硬件自检 & 双项目单测 + \texttt{COM14} 实机 & \textbf{481 passed} & ES8311 \texttt{peak=1312, rms=349} \\
-    \bottomrule
-  \end{tabular}
-\end{frame}
+% =========================================================================
+% FRAME 5: DIALECT NLU & SAFETY GATE
+% =========================================================================
+\begin{frame}[plain,t]
+  \edheader{04\quad DIALECT NLU \& SAFETY GATE}{粤语归一化与拼音模糊容错近音错字，四重守卫实现 37/37 零误触}{05 / 10}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.49\textwidth}
+      {\bfseries\fontsize{7.2}{9}\selectfont\color{Jade}通道 A $\cdot$ 粤语归一化与拼音模糊容错（NLU $< 1$ ms）}\\[-3pt]
+      {\color{Jade}\rule{\linewidth}{0.85pt}}\vspace{4pt}
 
-\section{现场演示与未来规划}
-\begin{frame}{全屋场景联动与现场 5 幕演示路线}
-  \begin{columns}[T]
-    \begin{column}{0.56\textwidth}
-      \begin{block}{5 幕实机演示流程（约 3 分钟）}
-        \begin{enumerate}
-          \item \textbf{场景一语多控}：长按 M5 说「返到屋企」$\rightarrow$ 客厅灯 80\% + 空调 25℃ + 开窗帘。
-          \item \textbf{口音纠错实跑}：运行「卧室冷气较到廿八度」$\rightarrow$ 展示「廿八」与「角到$\rightarrow$调到」。
-          \item \textbf{安全拒识展示}：「今日天气真系好好」「唔好开灯」$\rightarrow$ 橙色弹窗安全拦截。
-          \item \textbf{多端交互调参}：网页切房 / 微调温度亮度，按侧键切 5 房 30 设备总览。
-          \item \textbf{全屋一键关闭}：「熄晒所有电器」$\rightarrow$ 全屋清零闭环。
-        \end{enumerate}
-      \end{block}
-    \end{column}
-    \begin{column}{0.41\textwidth}
-      \begin{block}{4 大粤语一语多控场景}
-        \begin{itemize}
-          \item \textbf{回家模式}：返到屋企 / 我返嚟啦
-          \item \textbf{观影模式}：观影模式 / 睇戏模式
-          \item \textbf{睡眠模式}：准备瞓觉 / 晚安模式
-          \item \textbf{离家模式}：熄晒所有电器 / 出门模式
-        \end{itemize}
-      \end{block}
-      \vspace{4pt}
-      \begin{block}{嘈杂展台兜底预案}
-        \begin{itemize}
-          \item 一键「展台大屏」2 米远距离可读；
-          \item 6 条粤语 WAV 真走本地 ASR 实跑；
-          \item 6 步「自动演示」解放双手讲解。
-        \end{itemize}
-      \end{block}
-    \end{column}
-  \end{columns}
-\end{frame}
+      \renewcommand{\arraystretch}{1.48}
+      \noindent{\fontsize{6.3}{8.2}\selectfont
+      \begin{tabular}{@{}p{23.5mm}@{\hspace{2pt}}p{19.5mm}@{\hspace{2pt}}p{25.5mm}@{}}
+        {\color{Muted}\bfseries 识别原文（粤语/错字）} & {\color{Muted}\bfseries 归一化} & {\color{Muted}\bfseries 结构化指令} \\
+        \arrayrulecolor{HairRule}\hline
+        {\bfseries 唔该帮我熄咗客厅盏灯} & {\color{Slate}关了客厅灯} & {\numfont\bfseries\color{Jade}light.turn\_off @客厅} \\
+        \hline
+        {\bfseries 卧室冷气角到廿八度} & {\color{Slate}卧室空调调到28度} & {\numfont\bfseries\color{Jade}ac.set\_temp(28) @卧室} \\
+        \hline
+        {\bfseries 打开窗连 / 帮我开等} & {\color{Slate}拼音模糊容错} & {\numfont\bfseries\color{Jade}curtain.open / light.on} \\
+        \hline
+        {\bfseries 返到屋企 / 熄晒电器} & {\color{Slate}回家模式 / 全关} & {\numfont\bfseries\color{Jade}scene.home / all.off} \\
+        \hline
+      \end{tabular}}
 
-\begin{frame}{客观局限、后续规划与致谢}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \begin{block}{当前诚实局限}
-        \begin{itemize}
-          \item 40/40 与 6/6 音频准确率基于 TTS 合成语料，真人粤语命令正样本尚待规模化实采；
-          \item 尚未接入 220 V 实体强电继电器；
-          \item 当前为按键/空格触发，暂未集成免按键本地唤醒词。
-        \end{itemize}
-      \end{block}
+      \vspace{5pt}
+      \noindent\begin{tikzpicture}
+        \node[anchor=north west,fill=JadeSoft,minimum width=\linewidth,inner sep=0pt] (note) {%
+          \begin{minipage}{\dimexpr\linewidth-4pt\relax}
+            \vspace{3.5pt}\hspace*{3.5pt}{\bfseries\fontsize{5.5}{7.2}\selectfont\color{Jade}为何不用 LLM：封闭域 $< 1$ ms、零幻觉、免联网；单字禁模糊防「光$\approx$关」}\vspace{3.5pt}
+          \end{minipage}
+        };
+        \fill[Jade] (note.north west) rectangle ([xshift=2.0pt]note.south west);
+      \end{tikzpicture}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \begin{block}{下一阶段演进}
-        \begin{itemize}
-          \item 独立 2.4 GHz 热点下完成 v0.6.0 无线脱线压测；
-          \item 用 \texttt{collect\_human.py} 采集真人粤语多噪声语料；
-          \item 启用预留的 MQTT / Home Assistant 对接真实智能家电；
-          \item 复用 YAML 架构横向扩展闽南语、四川话。
-        \end{itemize}
-      \end{block}
+      {\bfseries\fontsize{7.2}{9}\selectfont\color{Terra}通道 B $\cdot$ 四重安全拒识守卫（对抗 37/37 零误触）}\\[-3pt]
+      {\color{Terra}\rule{\linewidth}{0.85pt}}\vspace{5pt}
+
+      \edcard{CardWhite}{Terra}{01\ \ 控制语素锚 \hfill {\normalfont\fontsize{6.2}{8}\selectfont\color{Muted}剥离实体须含动作词}}{拦「今日天气真系好好」}
+      \edcard{StoneBg}{Terra}{02\ \ 否定作用域 \hfill {\normalfont\fontsize{6.2}{8}\selectfont\color{Muted}唔好/咪/别 + 词边界}}{拦「唔好开灯」不伤「妈咪」}
+      \edcard{CardWhite}{Terra}{03\ \ 言语行为守卫 \hfill {\normalfont\fontsize{6.2}{8}\selectfont\color{Muted}拦截抱怨、疑问与条件}}{拦「灯太光」「灯开咗未」}
+      \edcard{StoneBg}{Terra}{04\ \ 冲突 + 置信门 \hfill {\normalfont\fontsize{6.2}{8}\selectfont\color{Muted}多实体拒识 $\cdot$ $\ge 0.85$}}{拦「开灯和风扇」「26或28度」}
     \end{column}
   \end{columns}
-  \vspace{12pt}
-  \centering
-  {\Large \textbf{感谢聆听 · 欢迎现场上手 M5StickS3 体验与提问！}}
 \end{frame}
+
+% =========================================================================
+% FRAME 6: HARDWARE TERMINAL
+% =========================================================================
+\begin{frame}[plain,t]
+  \edheader{05\quad HARDWARE TERMINAL}{M5StickS3 v0.6.0：板载收音、防闪烁中文彩屏与 USB / Wi-Fi 双模}{06 / 10}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.54\textwidth}
+      \vspace{0.5mm}
+      \includegraphics[width=\linewidth]{editorial_m5_product.png}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      % Slim Resource Bar
+      \noindent\begin{tikzpicture}
+        \node[anchor=north west,fill=StoneBg,minimum width=\linewidth,inner sep=0pt] (res) {%
+          \begin{minipage}{\linewidth}
+            \vspace{3.5pt}
+            \hspace*{5pt}\begin{minipage}{0.44\linewidth}
+              {\numfont\bfseries\fontsize{5.4}{6.5}\selectfont\color{Muted}FLASH 占用}\par\nointerlineskip\vspace{2pt}
+              {\numfont\bfseries\fontsize{8.2}{9.2}\selectfont\color{Jade}46\% (1.56 MB)}
+            \end{minipage}\hfill
+            {\color{HairRule}\rule[-1.5pt]{0.4pt}{6.5mm}}\hfill
+            \begin{minipage}{0.44\linewidth}
+              {\numfont\bfseries\fontsize{5.4}{6.5}\selectfont\color{Muted}RAM 占用}\par\nointerlineskip\vspace{2pt}
+              {\numfont\bfseries\fontsize{8.2}{9.2}\selectfont\color{Jade}16\% (52.5 KB)}
+            \end{minipage}\hspace*{3pt}
+            \vspace{3.5pt}
+          \end{minipage}
+        };
+      \end{tikzpicture}\par\nointerlineskip\vspace{4.5pt}
+
+      {\fontsize{6.3}{8.6}\selectfont\color{Slate}
+      \noindent{\bfseries\fontsize{7.4}{9.0}\selectfont\color{Ink}板载 ES8311 麦克风直录}\par\nointerlineskip\vspace{1.8pt}
+      \noindent 8 MB OPI PSRAM 缓冲 6 s 16 kHz PCM，待机预热 ADC；长按 BtnA 渲染 16 柱动态波形。\par
+      \nointerlineskip\vspace{3.2pt}\noindent{\color{HairRule}\rule{\linewidth}{0.35pt}}\par\nointerlineskip\vspace{3.5pt}
+      \noindent{\bfseries\fontsize{7.4}{9.0}\selectfont\color{Ink}防闪烁中文双缓冲 UI}\par\nointerlineskip\vspace{1.8pt}
+      \noindent \texttt{efontCN\_12} + 16-bit \texttt{M5Canvas}；双行 UTF-8 自动折行 Toast，空闲 20 s 轮播操作引导。\par
+      \nointerlineskip\vspace{3.2pt}\noindent{\color{HairRule}\rule{\linewidth}{0.35pt}}\par\nointerlineskip\vspace{3.5pt}
+      \noindent{\bfseries\fontsize{7.4}{9.0}\selectfont\color{Ink}无损同步与热插拔自愈}\par\nointerlineskip\vspace{1.8pt}
+      \noindent 支持亮度/温度/频道/音量/风速精确同步；USB 断线重连自动恢复全屋 30 台设备。\par
+      \nointerlineskip\vspace{3.2pt}\noindent{\color{HairRule}\rule{\linewidth}{0.35pt}}\par\nointerlineskip\vspace{3.5pt}
+      \noindent{\bfseries\fontsize{7.4}{9.0}\selectfont\color{Ink}局域网 Wi-Fi / USB 双模}\par\nointerlineskip\vspace{1.8pt}
+      \noindent 内置 2.4 GHz HTTP 同步与免烧录 NVS 配网，配网后可拔线靠内置电池手持演示。\par}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =========================================================================
+% FRAME 7: BENCHMARKS & VERIFICATION
+% =========================================================================
+\begin{frame}[plain,t]
+  \edheader{06\quad BENCHMARKS \& VERIFICATION}{实测验证：合成库 40/40 全通，公开真人粤语误接受率下降 77.4\%}{07 / 10}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.65\textwidth}
+      \vspace{-1mm}
+      \includegraphics[width=0.96\linewidth]{editorial_eval_charts.png}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \kpicard{Jade}{40 / 40}{完整命令库语音评测 (100\%)}{意图 / 房间 / 槽位完全一致}{口径：香港粤语 \& 普通话 TTS}
+      \kpicard{Ink}{75 / 75}{鲁棒与对抗安全拒识 (100\%)}{38/38 正样本 + 37/37 拒识}{零闲聊误触、零否定误动作}
+      \kpicard{Jade}{481}{双工程自动化单测全绿}{DialectHome 129 + 工程库 352}{ES8311 采音 peak=1312 PASS}
+    \end{column}
+  \end{columns}
+
+  \vspace{1.2mm}
+  \noindent{\fontsize{5.4}{7.2}\selectfont\color{Slate}口径说明：40/40 与 7/7 音频实跑均基于 TTS 合成语料，不得等同于真人测试集；真人域拒识（31.10\%$\rightarrow$7.02\%）基于 Google FLEURS 公开真人粤语（2,744 段，0 条命令）。}
+\end{frame}
+
+% =========================================================================
+% FRAME 8: 4 SCENES & 5-ACT LIVE DEMO TIMELINE
+% =========================================================================
+\begin{frame}[plain,t]
+  \edheader{07\quad LIVE DEMO \& SCENES}{4 大粤语一语多控场景与 5 幕 3 分钟现场实机演示}{08 / 10}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.235\textwidth}
+      {\color{Jade}\rule{\linewidth}{1.5pt}}\\[3.5pt]
+      {\bfseries\fontsize{8.8}{11}\selectfont\color{Ink}回家模式}\\[1.5pt]
+      {\bfseries\fontsize{7.4}{9.5}\selectfont\color{Jade}「返到屋企」}\\[2pt]
+      {\fontsize{6.6}{9.2}\selectfont\color{Slate}客厅灯 80\% $\cdot$ 空调 25°C $\cdot$ 开帘}
+    \end{column}
+    \begin{column}{0.235\textwidth}
+      {\color{Ink}\rule{\linewidth}{1.5pt}}\\[3.5pt]
+      {\bfseries\fontsize{8.8}{11}\selectfont\color{Ink}观影模式}\\[1.5pt]
+      {\bfseries\fontsize{7.4}{9.5}\selectfont\color{Ink}「观影模式」}\\[2pt]
+      {\fontsize{6.6}{9.2}\selectfont\color{Slate}客厅灯 30\% $\cdot$ 关帘 $\cdot$ 开电视}
+    \end{column}
+    \begin{column}{0.235\textwidth}
+      {\color{Jade}\rule{\linewidth}{1.5pt}}\\[3.5pt]
+      {\bfseries\fontsize{8.8}{11}\selectfont\color{Ink}睡眠模式}\\[1.5pt]
+      {\bfseries\fontsize{7.4}{9.5}\selectfont\color{Jade}「准备瞓觉」}\\[2pt]
+      {\fontsize{6.6}{9.2}\selectfont\color{Slate}关公共区 $\cdot$ 卧室 26°C $\cdot$ 关帘}
+    \end{column}
+    \begin{column}{0.235\textwidth}
+      {\color{Terra}\rule{\linewidth}{1.5pt}}\\[3.5pt]
+      {\bfseries\fontsize{8.8}{11}\selectfont\color{Ink}离家模式}\\[1.5pt]
+      {\bfseries\fontsize{7.4}{9.5}\selectfont\color{Terra}「熄晒所有电器」}\\[2pt]
+      {\fontsize{6.6}{9.2}\selectfont\color{Slate}全屋 5 房 30 台一键全关}
+    \end{column}
+  \end{columns}
+
+  \vspace{6.5mm}
+  {\bfseries\fontsize{7.3}{9}\selectfont\color{Jade}现场 5 幕实机演示节拍（约 3 分钟）}\par\vspace{3mm}
+
+  \noindent\begin{tikzpicture}[x=28.8mm,y=1mm]
+    \draw[HairRule,line width=1.3pt] (0.14,0) -- (4.35,0);
+    \actstop{0}{01}{Jade}{场景一语多控}{长按 M5 说「返到屋企」}{双屏联动点亮 3 设备}
+    \actstop{1}{02}{Jade}{口音错字纠错}{点 yue10 真跑 ASR}{演示「角到 $\rightarrow$ 调到」}
+    \actstop{2}{03}{Terra}{安全拒识拦截}{「今日天气真系好好」}{橙色弹窗、零误动作}
+    \actstop{3}{04}{Ink}{双向交互总览}{网页 $-$/+ 实时调温}{侧键切 5 房 30 设备}
+    \actstop{4}{05}{Terra}{全屋一键收口}{说「熄晒所有电器」}{全屋清零闭环演示}
+  \end{tikzpicture}
+
+  \vspace{5mm}
+  \noindent\begin{tikzpicture}
+    \node[anchor=north west,fill=StoneBg,minimum width=\linewidth,inner sep=0pt] (fb) {%
+      \begin{minipage}{\dimexpr\linewidth-8pt\relax}
+        \vspace{4.5pt}\hspace*{5pt}{\fontsize{6.7}{9}\selectfont\color{Ink}\textbf{展台兜底保障：}\ 展台大屏模式（2 米远距离可读）\ $\cdot$\ 6 条粤语 WAV 实跑（真走本地 ASR）\ $\cdot$\ 6 步自动演示（解放双手）}\vspace{4.5pt}
+      \end{minipage}
+    };
+    \fill[Jade] (fb.north west) rectangle ([xshift=2.0pt]fb.south west);
+  \end{tikzpicture}
+\end{frame}
+
+% =========================================================================
+% FRAME 9: LIMITATIONS -> ROADMAP LEDGER
+% =========================================================================
+\begin{frame}[plain,t]
+  \edheader{08\quad REFLECTION \& ROADMAP}{正视三项工程局限，底层脚本与适配器已就绪支撑下一阶段演进}{09 / 10}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.46\textwidth}
+      {\bfseries\fontsize{7.2}{9}\selectfont\color{Terra}当前诚实局限}\\[-3pt]
+      {\color{Terra}\rule{\linewidth}{0.85pt}}
+    \end{column}
+    \begin{column}{0.06\textwidth}\end{column}
+    \begin{column}{0.46\textwidth}
+      {\bfseries\fontsize{7.2}{9}\selectfont\color{Jade}下一阶段落地路径}\\[-3pt]
+      {\color{Jade}\rule{\linewidth}{0.85pt}}
+    \end{column}
+  \end{columns}
+
+  \vspace{3.0mm}
+  \ledgerrow{01}{真人粤语命令正样本尚待实采}{现有 40/40 与 7/7 音频指标均属 TTS 合成口径。}{启动多人真人语料采集闭环}{使用已配套 \texttt{collect\_human.py} 采集多噪声真人样本并迭代词典与门限。}
+
+  \vspace{2.4mm}{\color{HairRule}\rule{\linewidth}{0.45pt}}\vspace{2.6mm}
+
+  \ledgerrow{02}{尚未接入 220 V 实体强电家电}{当前控制 30 台虚拟家居状态与 M5StickS3 实体面板。}{启用预留 MQTT / Home Assistant 接口}{Executor 抽象层已预留适配器，改配置即可驱动真实智能插座与空调伴侣。}
+
+  \vspace{2.4mm}{\color{HairRule}\rule{\linewidth}{0.45pt}}\vspace{2.6mm}
+
+  \ledgerrow{03}{按键触发 + 无线需独立 2.4G 热点}{目前长按 BtnA / 空格触发；校园网隔离导致无线未脱线压测。}{脱线压测 + 轻量唤醒 + 多方言扩展}{独立热点验证无线续航与本地唤醒，复用 YAML 扩展闽南语与四川话。}
+\end{frame}
+
+% =========================================================================
+% FRAME 10: OBSIDIAN BOOKEND CLOSING & 4 OVERSIZED KPIs
+% =========================================================================
+{
+\setbeamercolor{background canvas}{bg=ObsidianBg}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=west,inner sep=0pt,font=\numfont\bfseries\fontsize{6.4}{8}\selectfont,text=JadeLight]
+      at ([xshift=10mm,yshift=-7.8mm]current page.north west) {09\quad SUMMARY \& LIVE HANDS-ON};
+    \draw[DarkRule,line width=0.45pt]
+      ([xshift=10mm,yshift=-11mm]current page.north west) -- ([xshift=-10mm,yshift=-11mm]current page.north east);
+
+    \closingkpi{10.5}{5 $\times$ 6 + 4}{JadeLight}{全屋场景覆盖}{5 房间 $\times$ 6 类设备}{4 大粤语一语多控场景}
+    \draw[DarkRule,line width=0.45pt] ([xshift=44mm,yshift=-18.5mm]current page.north west) -- ([xshift=44mm,yshift=-41.5mm]current page.north west);
+    \closingkpi{46.5}{269 ms}{Ivory}{在线音频 ASR 均值}{7/7 粤语 WAV 实跑通过}{含 0.08$\times$ 极弱音 AGC}
+    \draw[DarkRule,line width=0.45pt] ([xshift=80mm,yshift=-18.5mm]current page.north west) -- ([xshift=80mm,yshift=-41.5mm]current page.north west);
+    \closingkpi{82.5}{100\%}{JadeLight}{对抗安全拒识率}{75/75 对抗测试全过}{FLEURS 真人 FAR 7.02\%}
+    \draw[DarkRule,line width=0.45pt] ([xshift=116mm,yshift=-18.5mm]current page.north west) -- ([xshift=116mm,yshift=-41.5mm]current page.north west);
+    \closingkpi{118.5}{481}{Ivory}{自动化单测全绿}{129 + 352 passed}{M5StickS3 v0.6.0 闭环}
+
+    \draw[DarkRule,line width=0.45pt]
+      ([xshift=10mm,yshift=-48mm]current page.north west) -- ([xshift=-10mm,yshift=-48mm]current page.north east);
+
+    \node[anchor=center,inner sep=0pt,font=\bfseries\fontsize{18}{22}\selectfont,text=Ivory]
+      at ([yshift=-59.5mm]current page.north) {感谢聆听 $\cdot$ 欢迎现场体验与提问};
+    \node[anchor=center,inner sep=0pt,font=\fontsize{8.4}{11}\selectfont,text=JadeLight]
+      at ([yshift=-69.5mm]current page.north) {拿起 M5StickS3 长按正面大键，直接说一句「返到屋企」或「冷气较低两度」即可实机体验};
+    \node[anchor=center,inner sep=0pt,font=\fontsize{6.6}{8.5}\selectfont,text=IvoryDim]
+      at ([yshift=7.5mm]current page.south) {方言智居 DialectHome \quad$\cdot$\quad 陶理 \quad$\cdot$\quad 2026-12-10};
+  \end{tikzpicture}
+\end{frame}
+}
 
 \end{document}

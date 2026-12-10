@@ -2,7 +2,7 @@
 
 **一句话状态**：已从 `DialectVoice_SZPI` 的 `origin/pc-dialect-engine` 检出至独立目录 `D:\Run_Tao\DialectHome_PC`，新增 `M5StickS3SerialExecutor` 串口同步执行器并切换为全屋 5 房间 × 6 设备模式，独立 `.venv` 依赖与 SenseVoice-Small + FSMN-VAD 模型均已就绪（**117 passed**）；**SenseVoice-Small 粤语音频 → NLU → M5StickS3 (`COM14`) 全链路实机通过（4/4，串口同步 2.5–5.4 ms）**，本地 Web 控制台（`http://127.0.0.1:8000`）已实测联动通过并处于运行中。
 
-**最后更新**：2026-12-10 21:25（全套现场汇报与展示交付物已生成并归档至 `docs/汇报材料/`：10 页可编辑 16:9 宽屏 PPT `方言智居_现场汇报.pptx`、XeLaTeX 两遍编译 10 页 Beamer PDF `方言智居_现场汇报_Beamer.pdf`、3 分钟展台版 + 8 分钟答辩版逐字演讲稿 MD+Word、现场演示清单与评委 Q&A 速查卡 MD+Word、5 张 300 DPI 高清架构/实测/硬件配图，并完成逐页视觉核验与本地 Git 提交。）
+**最后更新**：2026-12-10 22:55（全套汇报材料已完成暖白瑞士编辑风审美重构：`docs/汇报材料/方言智居_现场汇报_极简重构版.pptx`、瑞士极简平面版 `方言智居_现场汇报_Beamer.pdf`、深翡翠曜石墨排版 Word 逐字稿与 Q&A 速查卡、5 张暖纸无缝融合 300 DPI 配图，全页经本机 PowerPoint COM 与 XeLaTeX 真实渲染逐页目检通过；同步升级全局 `ppt-maker` 技能默认审美规范。）
 
 ---
 
@@ -121,6 +121,16 @@
 - **演示文稿**：10 页可编辑 16:9 深色展台风 PPT（`docs/汇报材料/方言智居_现场汇报.pptx`，每页内置讲者备注）+ 10 页中文 LaTeX Beamer PDF（`docs/汇报材料/方言智居_现场汇报_Beamer.pdf`，XeLaTeX 编译两遍通过，固定日期 `2026-12-10`，已视觉核验渲染页无溢出）。
 - **讲稿与速查卡**：双时长逐字演讲稿（3 分钟展台快闪版 + 8 分钟完整答辩版，MD + Word `.docx`）与一页纸现场演示清单 + 8 大评委 Q&A 速查卡（MD + Word `.docx`）。
 - **高清配图**（`docs/汇报材料/assets/`，300 DPI）：系统架构图（深/浅）、实测耗时与拒识对照图（深/浅）、M5StickS3 240×135 界面与按键示意图。
+
+### 2026-12-10 22:55 追加：全套汇报材料暖白瑞士编辑风审美重构
+
+- **设计体系重构**：彻底摒弃旧版深色多色荧光描边大框与 `Madrid+seahorse` 阴影主题，统一升级为 **Warm Swiss Editorial（暖雪花石膏纸 `#F6F4EF` 内页 + 深曜石 `#121417` 首尾 + 深翡翠 `#0E6251` 单主色 + 陶土红 `#B84A39` 克制对比 + `HarmonyOS Sans SC` / `Bahnschrift`）**，剥离全部 PowerPoint 默认投影（`effectRef idx="0"`）。
+- **新版视觉资产**（`docs/汇报材料/assets/editorial_*.png`）：生成无文字实景家居封面主图与暗渐隐层、暖纸四段蓝图架构图、Tufte 极简声学波形图、Braun/Apple 风格 M5StickS3 工业正交图、经济学人风双面板实测图（全部 300 DPI 目检无遮挡）。
+- **全套重构交付物**：
+  - `docs/汇报材料/方言智居_现场汇报_极简重构版.pptx`（10 页可编辑 PPTX，因旧版 `方言智居_现场汇报.pptx` 处于用户 PowerPoint 打开锁定状态而另存新版，已通过本机 PowerPoint COM 10 页渲染逐页目检与修缮）；
+  - `docs/汇报材料/方言智居_现场汇报_Beamer.tex` / `.pdf`（10 页无阴影瑞士极简平面 Beamer，XeLaTeX 两遍编译 `pass1=0 pass2=0`，固定日期 `2026-12-10`，全 10 页视觉目检无溢出）；
+  - `汇报逐字演讲稿_3分钟展台版与8分钟答辩版.docx` 与 `现场演示清单与评委QA速查卡.docx`（同步升级为 `HarmonyOS Sans SC` + 深翡翠/曜石墨三线表排版）。
+- **全局技能沉淀**：同步升级 `C:\Users\Taoli\.gemini\config\skills\ppt-maker\references\design-system.md` 与 `SKILL.md`，将暖白瑞士编辑风与反荧光/去默认阴影规则设为默认准则。
 
 ## 验证命令
 
