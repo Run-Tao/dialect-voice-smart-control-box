@@ -284,3 +284,32 @@ def test_m5_wireless_lan_poll_audio_and_wifi_config(monkeypatch):
     r_cfg = client.post("/api/m5/wifi_config", json={"ssid": "Demo24G", "password": "pw", "host": "192.168.137.1"})
     assert r_cfg.status_code == 200 and r_cfg.get_json()["ok"] is True
     assert app.extensions["dialect_pipeline"].wifi_writes == [("Demo24G", "pw", "192.168.137.1", 8000)]
+
+
+def test_device_direct_rejects_unequipped_room_device(monkeypatch):
+    from pathlib import Path
+    from dialect_home.executor.simulator import SimulatorExecutor
+    from dialect_home.understand import CommandLibrary
+
+    class StubPipeRoomCheck:
+        def __init__(self, settings):
+            self.settings = settings
+            self.lib = CommandLibrary(Path(__file__).resolve().parents[1] / "config" / "commands.yaml")
+            self.executor = SimulatorExecutor(room_devices=self.lib.room_devices)
+            self.asr_ready = True
+
+    monkeypatch.setattr(server_mod, "Pipeline", StubPipeRoomCheck)
+    app = server_mod.create_app({"server": {"prewarm_asr": False, "port": 8000}})
+    client = app.test_client()
+
+    r_bad = client.post("/api/device", json={"room": "bathroom", "device": "tv", "action": "toggle"})
+    assert r_bad.status_code == 400
+    assert "浴室没有电视" in r_bad.get_json()["error"]
+
+    r_bad2 = client.post("/api/device", json={"room": "kitchen", "device": "ac", "action": "toggle"})
+    assert r_bad2.status_code == 400
+    assert "厨房没有空调" in r_bad2.get_json()["error"]
+
+    r_ok = client.post("/api/device", json={"room": "kitchen", "device": "socket", "action": "toggle"})
+    assert r_ok.status_code == 200
+    assert r_ok.get_json()["state"]["kitchen"]["socket"]["on"] is True

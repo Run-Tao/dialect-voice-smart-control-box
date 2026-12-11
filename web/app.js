@@ -341,7 +341,9 @@ document.getElementById("clearHistoryBtn").addEventListener("click", () => {
 });
 
 const DEV_LABELS = { light: "灯", ac: "空调", tv: "电视", curtain: "窗帘", fan: "风扇", socket: "插座" };
-const ROOM_LABELS = { living_room: "客厅", bedroom: "卧室", kitchen: "厨房", bathroom: "浴室", study: "书房" };
+const ROOM_LABELS = { living_room: "客厅", bedroom: "卧室", study: "书房", kitchen: "厨房", bathroom: "浴室" };
+const ROOM_ORDER = ["living_room", "bedroom", "study", "kitchen", "bathroom"];
+const DEV_ORDER = ["light", "ac", "tv", "curtain", "fan", "socket"];
 
 function devStatus(dev, s) {
   if (dev === "curtain") return s.open ? "已开" : "已关";
@@ -461,7 +463,11 @@ async function refreshState() {
     const grid = document.getElementById("stateGrid");
     grid.textContent = "";
     let activeCount = 0;
-    for (const [room, devs] of Object.entries(state || {})) {
+    const roomEntries = Object.entries(state || {}).sort(([a], [b]) => {
+      const ia = ROOM_ORDER.indexOf(a), ib = ROOM_ORDER.indexOf(b);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+    for (const [room, devs] of roomEntries) {
       const card = document.createElement("div");
       const isFocused = currentM5View === room;
       card.className = "room-card" + (isFocused ? " room-m5-active" : "");
@@ -483,7 +489,11 @@ async function refreshState() {
       }
       card.appendChild(head);
 
-      for (const [dev, s] of Object.entries(devs)) {
+      const devEntries = Object.entries(devs || {}).sort(([a], [b]) => {
+        const ia = DEV_ORDER.indexOf(a), ib = DEV_ORDER.indexOf(b);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+      for (const [dev, s] of devEntries) {
         const active = dev === "curtain" ? s.open : s.on;
         if (active) activeCount++;
         const row = document.createElement("div");

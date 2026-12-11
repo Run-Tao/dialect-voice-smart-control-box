@@ -405,21 +405,21 @@ class M5StickS3SerialExecutor(SimulatorExecutor):
             return False
         synced_any = False
         for room, devs in self.state.items():
-            if devs["light"]["on"]:
+            if (devs.get("light") or {}).get("on"):
                 s = self._next_seq()
                 b = int(devs["light"].get("brightness", 60))
                 self._send_line(f"HOME,{s},{room},light,set_brightness,{b},__SYNC__", s, allow_resync=False)
                 synced_any = True
-            if devs["ac"]["on"]:
+            if (devs.get("ac") or {}).get("on"):
                 s = self._next_seq()
                 t = int(devs["ac"].get("temp", 26))
                 self._send_line(f"HOME,{s},{room},ac,set_temp,{t},__SYNC__", s, allow_resync=False)
                 synced_any = True
-            if devs["curtain"]["open"]:
+            if (devs.get("curtain") or {}).get("open"):
                 s = self._next_seq()
                 self._send_line(f"HOME,{s},{room},curtain,open,,__SYNC__", s, allow_resync=False)
                 synced_any = True
-            if devs["tv"]["on"]:
+            if (devs.get("tv") or {}).get("on"):
                 s = self._next_seq()
                 ch = int(devs["tv"].get("channel", 1))
                 self._send_line(f"HOME,{s},{room},tv,set_channel,{ch},__SYNC__", s, allow_resync=False)
@@ -428,12 +428,12 @@ class M5StickS3SerialExecutor(SimulatorExecutor):
                     s2 = self._next_seq()
                     self._send_line(f"HOME,{s2},{room},tv,set_volume,{vol},__SYNC__", s2, allow_resync=False)
                 synced_any = True
-            if devs["fan"]["on"]:
+            if (devs.get("fan") or {}).get("on"):
                 s = self._next_seq()
                 sp = int(devs["fan"].get("speed", 1))
                 self._send_line(f"HOME,{s},{room},fan,set_speed,{sp},__SYNC__", s, allow_resync=False)
                 synced_any = True
-            if devs["socket"]["on"]:
+            if (devs.get("socket") or {}).get("on"):
                 s = self._next_seq()
                 self._send_line(f"HOME,{s},{room},socket,turn_on,,__SYNC__", s, allow_resync=False)
                 synced_any = True

@@ -52,6 +52,8 @@ class Pipeline:
         self.executor = executor or build_executor(self.settings["executor"])
         ucfg = self.settings["understand"]
         self.lib = CommandLibrary(ROOT / "config" / "commands.yaml")
+        if executor is None and hasattr(self.executor, "configure_room_devices"):
+            self.executor.configure_room_devices(self.lib.room_devices)
         self.understander = Understander(
             self.lib,
             fuzzy_threshold=ucfg.get("fuzzy_threshold", 78),
@@ -154,10 +156,13 @@ class Pipeline:
                 result.feedback = exec_res.message
         if result.status != "executed" and hasattr(self.executor, "notify_info"):
             tag = "err" if result.status == "failed" else "warn"
-            short_raw = (result.raw_text or result.feedback or "未识别").strip()
-            prefix = {"rejected": "未识别: ", "needs_confirmation": "待确认: ",
-                      "unsupported": "未开放: ", "failed": "失败: "}.get(result.status, "")
-            self.executor.notify_info(tag, prefix + short_raw)
+            if result.status == "failed" and result.feedback:
+                self.executor.notify_info(tag, result.feedback.strip())
+            else:
+                short_raw = (result.raw_text or result.feedback or "未识别").strip()
+                prefix = {"rejected": "未识别: ", "needs_confirmation": "待确认: ",
+                          "unsupported": "未开放: ", "failed": "失败: "}.get(result.status, "")
+                self.executor.notify_info(tag, prefix + short_raw)
         result.timings_ms["total"] = round(
             (time.perf_counter() - started_at) * 1000 + base_ms, 1)
         self.tts.speak(result.feedback)

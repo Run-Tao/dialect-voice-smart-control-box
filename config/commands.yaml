@@ -6,18 +6,23 @@ rooms:
   living_room:
     name: 客厅
     aliases: [客厅, 大厅, 客堂, 厅]
+    devices: [light, ac, tv, curtain, fan, socket]
   bedroom:
     name: 卧室
     aliases: [卧室, 睡房, 房间, 卧房]
-  kitchen:
-    name: 厨房
-    aliases: [厨房, 煮饭房]
-  bathroom:
-    name: 浴室
-    aliases: [浴室, 洗手间, 厕所, 冲凉房]
+    devices: [light, ac, curtain, fan, socket]
   study:
     name: 书房
     aliases: [书房]
+    devices: [light, ac, curtain, fan, socket]
+  kitchen:
+    name: 厨房
+    aliases: [厨房, 煮饭房]
+    devices: [light, socket]
+  bathroom:
+    name: 浴室
+    aliases: [浴室, 洗手间, 厕所, 冲凉房]
+    devices: [light, socket]
 
 devices:
   light:

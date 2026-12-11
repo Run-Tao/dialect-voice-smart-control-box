@@ -56,11 +56,6 @@ class Command:
 class CommandLibrary:
     def __init__(self, path: str | Path):
         raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-        self.rooms: dict = {}
-        for key, spec in raw["rooms"].items():
-            aliases = sorted({normalize(a) for a in spec["aliases"]} | {normalize(spec["name"])},
-                             key=len, reverse=True)
-            self.rooms[key] = {"name": spec["name"], "aliases": aliases}
         self.devices: dict = {}
         for key, spec in raw["devices"].items():
             aliases = sorted({normalize(a) for a in spec["aliases"]} | {normalize(spec["name"])},
@@ -75,6 +70,20 @@ class CommandLibrary:
                     "range": aspec.get("range"),
                 }
             self.devices[key] = {"name": spec["name"], "aliases": aliases, "actions": actions}
+        physical_devices = [k for k in self.devices if k not in ("all", "scene")]
+        self.rooms: dict = {}
+        self.room_devices: dict[str, list[str]] = {}
+        for key, spec in raw["rooms"].items():
+            aliases = sorted({normalize(a) for a in spec["aliases"]} | {normalize(spec["name"])},
+                             key=len, reverse=True)
+            allowed = list(spec.get("devices") or physical_devices)
+            self.rooms[key] = {"name": spec["name"], "aliases": aliases, "devices": allowed}
+            self.room_devices[key] = allowed
+
+    def room_has_device(self, room: str | None, device: str) -> bool:
+        if device in ("all", "scene") or not room or room not in self.room_devices:
+            return True
+        return device in self.room_devices[room]
 
 
 def _best_alias_match(text: str, aliases: list[str], threshold: float) -> tuple[str | None, float]:

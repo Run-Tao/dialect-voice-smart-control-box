@@ -69,6 +69,7 @@ DEMO_AUDIO_SAMPLES = [
 def create_app(settings: dict | None = None) -> Flask:
     app = Flask(__name__, static_folder=None)
     settings = settings or load_settings()
+    app.json.sort_keys = False
     pipe = Pipeline(settings)
     app.extensions["dialect_pipeline"] = pipe
     web_dir = ROOT / "web"
@@ -498,6 +499,10 @@ def create_app(settings: dict | None = None) -> Flask:
         lib = getattr(pipe, "lib", None)
         if lib is None or room not in lib.rooms or device not in lib.devices or device in ("all", "scene"):
             return jsonify({"ok": False, "error": f"不支持的房间或设备: {room}/{device}"}), 400
+        if not lib.room_has_device(room, device):
+            rname = lib.rooms[room]["name"]
+            dname = lib.devices[device]["name"]
+            return jsonify({"ok": False, "error": f"{rname}没有{dname}，无法控制"}), 400
         snap = pipe.executor.snapshot()
         dev_state = (snap.get(room) or {}).get(device) or {}
         if action == "toggle":

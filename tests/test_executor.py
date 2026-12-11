@@ -91,3 +91,27 @@ def test_concurrent_execute_snapshot_and_reset(sim, lib):
     reset_thread.join(timeout=2)
     assert not reset_thread.is_alive()
     assert sim.snapshot()["living_room"]["tv"]["channel"] == 1
+
+
+def test_realistic_room_device_matrix_and_rejection(sim, lib):
+    snap = sim.snapshot()
+    assert set(snap["living_room"]) == {"light", "ac", "tv", "curtain", "fan", "socket"}
+    assert set(snap["bedroom"]) == {"light", "ac", "curtain", "fan", "socket"}
+    assert set(snap["study"]) == {"light", "ac", "curtain", "fan", "socket"}
+    assert set(snap["kitchen"]) == {"light", "socket"}
+    assert set(snap["bathroom"]) == {"light", "socket"}
+
+    # 浴室没有电视、厨房没有空调：应明确拒执且不污染状态
+    r_bath_tv = sim.execute(
+        Command(device="tv", action="turn_on", room="bathroom", room_name="浴室", slots={}, confidence=1.0),
+        lib.devices["tv"]["actions"]["turn_on"],
+    )
+    assert not r_bath_tv.ok and "浴室没有电视" in r_bath_tv.message
+    assert "tv" not in sim.snapshot()["bathroom"]
+
+    r_kit_ac = sim.execute(
+        Command(device="ac", action="set_temp", room="kitchen", room_name="厨房", slots={"temperature": 25}, confidence=1.0),
+        lib.devices["ac"]["actions"]["set_temp"],
+    )
+    assert not r_kit_ac.ok and "厨房没有空调" in r_kit_ac.message
+    assert "ac" not in sim.snapshot()["kitchen"]
