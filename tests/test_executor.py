@@ -98,7 +98,7 @@ def test_realistic_room_device_matrix_and_rejection(sim, lib):
     assert set(snap["living_room"]) == {"light", "ac", "tv", "curtain", "fan", "socket"}
     assert set(snap["bedroom"]) == {"light", "ac", "curtain", "fan", "socket"}
     assert set(snap["study"]) == {"light", "ac", "curtain", "fan", "socket"}
-    assert set(snap["kitchen"]) == {"light", "socket"}
+    assert set(snap["kitchen"]) == {"light", "gas_stove", "socket"}
     assert set(snap["bathroom"]) == {"light", "socket"}
 
     # 浴室没有电视、厨房没有空调：应明确拒执且不污染状态
@@ -115,3 +115,36 @@ def test_realistic_room_device_matrix_and_rejection(sim, lib):
     )
     assert not r_kit_ac.ok and "厨房没有空调" in r_kit_ac.message
     assert "ac" not in sim.snapshot()["kitchen"]
+
+
+def test_gas_stove_safety_redline_and_remote_shutoff_alert(sim, lib):
+    # 1. 禁止语音远程开启明火煤气灶
+    r_voice_on = sim.execute(
+        Command(device="gas_stove", action="turn_on", room="kitchen", room_name="厨房", slots={}, confidence=1.0),
+        lib.devices["gas_stove"]["actions"]["turn_on"],
+    )
+    assert not r_voice_on.ok and "禁止语音远程开启" in r_voice_on.message
+    assert sim.snapshot()["kitchen"]["gas_stove"]["on"] is False
+
+    # 2. 面板模拟厨房手动点火后，触发离家模式应保留明火并发出强提醒
+    r_knob = sim.execute(
+        Command(device="gas_stove", action="turn_on", room="kitchen", room_name="厨房",
+                slots={"source": "local_knob"}, confidence=1.0),
+        lib.devices["gas_stove"]["actions"]["turn_on"],
+    )
+    assert r_knob.ok and sim.snapshot()["kitchen"]["gas_stove"]["on"] is True
+    r_away = sim.execute(
+        Command(device="scene", action="away", room="living_room", room_name="全屋", slots={}, confidence=1.0),
+        lib.devices["scene"]["actions"]["away"],
+    )
+    assert r_away.ok and "煤气灶" in r_away.message and "未关闭" in r_away.message
+    alerts = sim.active_alerts()
+    assert len(alerts) == 1 and alerts[0]["type"] == "gas_stove"
+
+    # 3. 远程语音/按钮关闭煤气灶安全阀后，告警解除
+    r_off = sim.execute(
+        Command(device="gas_stove", action="turn_off", room="kitchen", room_name="厨房", slots={}, confidence=1.0),
+        lib.devices["gas_stove"]["actions"]["turn_off"],
+    )
+    assert r_off.ok and sim.snapshot()["kitchen"]["gas_stove"]["on"] is False
+    assert sim.active_alerts() == []

@@ -310,6 +310,12 @@ class M5StickS3SerialExecutor(SimulatorExecutor):
                     if not ok:
                         self._dirty_since_disconnect = True
                     return res
+                if cmd.device == "gas_stove":
+                    tag = "warn" if cmd.action == "turn_on" else "ok"
+                    s_info = self._next_seq()
+                    if not self._send_line(f"INFO,{s_info},{tag},{fb}", s_info, allow_resync=False):
+                        self._dirty_since_disconnect = True
+                    return res
                 seq = self._next_seq()
                 if cmd.device == "all" and cmd.action == "turn_off":
                     if cmd.slots.get("scope") == "room":
@@ -328,6 +334,9 @@ class M5StickS3SerialExecutor(SimulatorExecutor):
                         self.current_view = cmd.room
                 if not self._send_line(line, seq):
                     self._dirty_since_disconnect = True
+                if "煤气灶" in res.message and "未关闭" in res.message:
+                    s_al = self._next_seq()
+                    self._send_line(f"INFO,{s_al},err,提醒：厨房煤气灶未关闭，请及时关阀", s_al, allow_resync=False)
             return res
 
     def notify_info(self, tag: str, text: str) -> bool:

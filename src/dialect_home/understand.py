@@ -15,11 +15,12 @@ from .textutils import extract_numbers_with_unit, fuzzy_pinyin
 # 防止模糊拼音把「看/买/坏」等非控制动词误配到 开/关 单字核心。
 CONTROL_MORPHEMES = "开关熄调较拉换转设降升暗快慢光冻热大细亮返着上小冷下"
 
-# 否定只作用于其后紧邻的控制谓词；咪/米/别带词边界，避免误伤 妈咪/玉米/特别。
+# 否定只作用于其后紧邻的控制谓词，或「否定 + 把/将 + 对象 + 谓词」；咪/米/别带词边界防误伤 妈咪/玉米/特别。
 NEGATED_CONTROL_GUARD = re.compile(
     r"(?:不|没|未|勿|莫|甭|唔|(?<![妈阿])咪|(?<![妈厘玉])米|(?<!特)别)"
-    r"(?:可以|需要|必要|有|用|要|想|需|使|好|得|能|必)?"
-    r"(?=[" + CONTROL_MORPHEMES + r"打设])")
+    r"(?:(?:可以|需要|必要|有|用|要|想|需|使|好|得|能|必)?"
+    r"(?=[" + CONTROL_MORPHEMES + r"打设])"
+    r"|(?:要|好)?(?:把|将)[^，。！？]{1,8}[" + CONTROL_MORPHEMES + r"打设])")
 
 # 抱怨/疑问/条件/完成体陈述类言语行为守卫：按语法标记类拒识，而非逐句黑名单。
 NON_CONTROL_GUARD = re.compile(
@@ -167,7 +168,11 @@ class Understander:
                     device=dev_key, action=action, room=self.default_room, room_name="全屋",
                     slots=slots, confidence=min(score, dev_score) / 100.0, matched_text=text,
                 )
-            room_key = self.default_room
+            if not self.lib.room_has_device(self.default_room, dev_key):
+                owners = [r for r, devs in self.lib.room_devices.items() if dev_key in devs]
+                room_key = owners[0] if len(owners) == 1 else self.default_room
+            else:
+                room_key = self.default_room
         elif dev_key == "all":
             slots = dict(slots)
             slots["scope"] = "room"
@@ -181,7 +186,7 @@ class Understander:
         scene_spec = self.lib.devices.get("scene")
         if not scene_spec:
             return None
-        if re.search(r"(?:不要|不想|不用|别|唔好|唔要|唔使|咪).*(?:模式|回家|观影|睡眠|离家)", text):
+        if re.search(r"(?:不要|不想|不用|别|莫|甭|唔好|唔要|唔使|咪).*(?:模式|回家|观影|睡眠|离家)", text):
             return None
         matched = [
             act for act, spec in scene_spec["actions"].items()

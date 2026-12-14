@@ -313,3 +313,16 @@ def test_device_direct_rejects_unequipped_room_device(monkeypatch):
     r_ok = client.post("/api/device", json={"room": "kitchen", "device": "socket", "action": "toggle"})
     assert r_ok.status_code == 200
     assert r_ok.get_json()["state"]["kitchen"]["socket"]["on"] is True
+
+    # 模拟煤气灶忘关火告警 & 一键远程关阀
+    r_sim = client.post("/api/gas_alert/simulate")
+    assert r_sim.status_code == 200
+    sim_body = r_sim.get_json()
+    assert sim_body["state"]["kitchen"]["gas_stove"]["alert"] is True
+    assert len(sim_body["alerts"]) == 1
+
+    r_shut = client.post("/api/device", json={"room": "kitchen", "device": "gas_stove", "action": "turn_off"})
+    assert r_shut.status_code == 200
+    shut_body = r_shut.get_json()
+    assert shut_body["state"]["kitchen"]["gas_stove"]["on"] is False
+    assert shut_body["alerts"] == []

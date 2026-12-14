@@ -424,3 +424,122 @@ body.stage-mode #stageModeBtn i { background: var(--accent); }
 .wifi-msg.ok { color: var(--ok); }
 .wifi-msg.err { color: var(--err); }
 .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
+
+/* 视图切换 & 煤气灶远程关闭提醒横幅 */
+.home-actions { flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.view-switch {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface-inset);
+}
+.view-tab {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  transition: background .14s, color .14s;
+}
+.view-tab.active { background: var(--accent-soft); color: var(--accent); }
+.gas-sim-btn { border-color: #6b3c2d !important; color: #f3b18a !important; background: #261814 !important; }
+.gas-sim-btn:hover { border-color: #ef8585 !important; color: #ffe0cf !important; background: #341d17 !important; }
+
+.gas-alert-banner {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border: 1px solid #b84a39;
+  border-left: 4px solid #ef5350;
+  border-radius: 8px;
+  background: linear-gradient(90deg, rgba(184, 52, 42, .22), rgba(38, 22, 22, .92));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  animation: gasBannerPulse 1.8s ease-in-out infinite;
+}
+.gas-alert-banner[hidden] { display: none; }
+.gas-alert-body { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.gas-alert-dot {
+  width: 11px;
+  height: 11px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #ff6b6b;
+  box-shadow: 0 0 0 4px rgba(255, 107, 107, .24);
+}
+.gas-alert-body strong { display: block; color: #ffd4ce; font-size: 13px; }
+.gas-alert-body p { margin-top: 2px; color: #f0b7b0; font-size: 12px; }
+.gas-shutoff-btn {
+  flex: 0 0 auto;
+  padding: 7px 14px;
+  border: 1px solid #ff8a80;
+  border-radius: 6px;
+  background: #b83a2d;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.gas-shutoff-btn:hover { background: #d64536; }
+
+/* 交互式 2D 全屋户型平面图（SVG Blueprint） */
+.floorplan-wrap {
+  margin-top: 16px;
+  padding: 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 45%, #121c27 0%, #0b1017 100%);
+}
+.floorplan-wrap[hidden], .state-grid[hidden] { display: none; }
+.floorplan-svg { width: 100%; height: auto; display: block; user-select: none; }
+.fp-room-zone { cursor: pointer; transition: fill .2s, stroke .2s; }
+.fp-room-zone:hover .fp-room-bg { fill: #15212d; }
+.fp-room-zone.m5-focus .fp-room-wall { stroke: #79d8bd; stroke-width: 2.2; }
+.fp-room-zone.room-alert .fp-room-wall { stroke: #ff6b6b; stroke-width: 2.6; animation: fpWallFlash 1.2s ease-in-out infinite; }
+.fp-room-zone.room-reject .fp-room-wall { stroke: #f59e0b; stroke-width: 2.6; }
+.fp-dev { cursor: pointer; }
+.fp-dev .fp-chip-bg { transition: fill .16s, stroke .16s, filter .16s; }
+.fp-dev:hover .fp-chip-bg { filter: brightness(1.22); }
+.fp-fan-rotor.spinning { transform-box: fill-box; transform-origin: center; animation: fpSpin 1.4s linear infinite; }
+.fp-fan-rotor.spinning.fast { animation-duration: 0.65s; }
+.fp-flame { animation: fpFlicker 0.65s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center bottom; }
+.fp-ac-wave { animation: fpAirflow 1.6s ease-in-out infinite; }
+.fp-legend {
+  margin-top: 8px;
+  padding: 0 4px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--faint);
+  font-size: 11px;
+}
+.fp-legend-items { display: inline-flex; flex-wrap: wrap; gap: 14px; }
+.fp-legend-items span { display: inline-flex; align-items: center; gap: 5px; }
+.fp-legend-items i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.dev-row .dev-state.alert { color: #ff7a70; font-weight: 700; }
+
+@keyframes gasBannerPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 83, 80, .18); }
+  50% { box-shadow: 0 0 18px 2px rgba(239, 83, 80, .32); }
+}
+@keyframes fpWallFlash {
+  0%, 100% { stroke-opacity: 1; }
+  50% { stroke-opacity: .38; }
+}
+@keyframes fpSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes fpFlicker {
+  from { transform: scaleY(0.92) scaleX(0.96); opacity: .88; }
+  to { transform: scaleY(1.08) scaleX(1.04); opacity: 1; }
+}
+@keyframes fpAirflow {
+  0%, 100% { opacity: .28; transform: translateY(0px); }
+  50% { opacity: .88; transform: translateY(2.5px); }
+}

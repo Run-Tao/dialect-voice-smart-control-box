@@ -18,7 +18,7 @@ rooms:
   kitchen:
     name: 厨房
     aliases: [厨房, 煮饭房]
-    devices: [light, socket]
+    devices: [light, gas_stove, socket]
   bathroom:
     name: 浴室
     aliases: [浴室, 洗手间, 厕所, 冲凉房]
@@ -125,6 +125,17 @@ devices:
       turn_off:
         aliases: [关插座, 熄插座, 关插苏]
         feedback: "已关闭{room}的插座"
+
+  gas_stove:
+    name: 煤气灶
+    aliases: [煤气灶, 燃气灶, 煤气炉, 燃气炉, 炉头, 煤气, 燃气]
+    actions:
+      turn_off:
+        aliases: [关煤气灶, 关煤气炉, 关燃气灶, 熄煤气炉, 熄煤气灶, 关煤气, 熄煤气, 关炉头, 熄炉头, 关燃气, 关闭煤气灶, 关掉煤气灶, 关闭燃气灶, 关掉燃气灶, 熄火, 关火]
+        feedback: "已远程关闭{room}煤气灶安全阀，未关火提醒已解除"
+      turn_on:
+        aliases: [开煤气灶, 开煤气炉, 开燃气灶, 打开煤气灶, 打开燃气灶, 开煤气, 开炉头]
+        feedback: "安全拦截：禁止语音远程开启明火煤气灶，请到厨房手动点火"
 
   all:
     name: 所有设备

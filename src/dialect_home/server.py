@@ -151,7 +151,8 @@ def create_app(settings: dict | None = None) -> Flask:
                 _bump_lan(view=view, toast_tag="warn", toast_title=title, toast_body=fb)
             else:
                 dev_cn = {"light": "灯", "ac": "空调", "curtain": "窗帘",
-                          "tv": "电视", "fan": "风扇", "socket": "插座"}.get(dev, dev)
+                          "tv": "电视", "fan": "风扇", "socket": "插座",
+                          "gas_stove": "煤气灶"}.get(dev, dev)
                 _bump_lan(view=room, toast_tag="ok",
                           toast_title=f"{room_name} · {dev_cn}", toast_body=fb)
         else:
@@ -202,6 +203,9 @@ def create_app(settings: dict | None = None) -> Flask:
                 "toast_body": lan_state["toast_body"],
             }
         payload = {**meta, "rooms": rooms_json}
+        gas = (snap.get("kitchen") or {}).get("gas_stove") or {}
+        gas_on = 1 if gas.get("on") else 0
+        gas_alert = 1 if (gas.get("on") and gas.get("alert")) else 0
         txt_lines = [
             f"REV={meta['rev']}",
             f"VIEW={meta['view']}",
@@ -209,6 +213,7 @@ def create_app(settings: dict | None = None) -> Flask:
             f"TTAG={meta['toast_tag']}",
             f"TTITLE={meta['toast_title']}",
             f"TBODY={meta['toast_body']}",
+            f"GAS={gas_on},{gas_alert}",
             *room_lines,
         ]
         return payload, "\n".join(txt_lines) + "\n"
@@ -291,6 +296,23 @@ def create_app(settings: dict | None = None) -> Flask:
     events_lock = threading.Lock()
     recent_events: deque[dict] = deque(maxlen=20)
     event_seq = [0]
+    gas_alert_notified = [False]
+
+    def _collect_alerts() -> list[dict]:
+        ex = getattr(pipe, "executor", None)
+        fn = getattr(ex, "active_alerts", None)
+        alerts = fn() if callable(fn) else []
+        has_gas = any(a.get("type") == "gas_stove" for a in alerts)
+        if has_gas and not gas_alert_notified[0]:
+            gas_alert_notified[0] = True
+            msg = alerts[0].get("message", "厨房煤气灶仍未关闭，请及时远程关阀")
+            _bump_lan(view="kitchen", toast_tag="err", toast_title="煤气灶关闭提醒", toast_body=msg[:48])
+            notify_fn = getattr(ex, "notify_info", None)
+            if callable(notify_fn):
+                notify_fn("err", "提醒：厨房煤气灶未关闭，请远程关阀")
+        elif not has_gas:
+            gas_alert_notified[0] = False
+        return alerts
 
     def _record_event(payload: dict, source: str, **extra) -> str:
         with events_lock:
@@ -514,12 +536,13 @@ def create_app(settings: dict | None = None) -> Flask:
         if action not in actions:
             return jsonify({"ok": False, "error": f"设备 {device} 不支持动作: {action}"}), 400
         room_name = lib.rooms[room]["name"]
+        slots = {"source": "local_knob"} if (device == "gas_stove" and action == "turn_on") else {}
         cmd = Command(
             device=device,
             action=action,
             room=room,
             room_name=room_name,
-            slots={},
+            slots=slots,
             confidence=1.0,
             matched_text=f"{room_name}{lib.devices[device]['name']}:{action}",
         )
@@ -542,6 +565,42 @@ def create_app(settings: dict | None = None) -> Flask:
             "event_id": eid,
             "result": result_dict,
             "state": pipe.executor.snapshot(),
+            "alerts": _collect_alerts(),
+            "m5": _m5_status(),
+        })
+
+    @app.post("/api/gas_alert/simulate")
+    def simulate_gas_alert():
+        ex = getattr(pipe, "executor", None)
+        fn = getattr(ex, "simulate_gas_forgot_alert", None)
+        if not callable(fn):
+            return jsonify({"ok": False, "error": "当前执行器不支持煤气灶告警模拟"}), 400
+        snap = fn(18)
+        gas_alert_notified[0] = False
+        alerts = _collect_alerts()
+        msg = alerts[0]["message"] if alerts else "厨房煤气灶仍未关闭，请及时远程关阀"
+        tts = getattr(pipe, "tts", None)
+        if tts is not None:
+            try:
+                tts.speak("安全提醒，厨房煤气灶尚未关闭，请及时远程关闭安全阀")
+            except Exception:
+                pass
+        result_dict = {
+            "raw_text": "[安全传感器] 厨房煤气灶超时未关火",
+            "normalized_text": "厨房煤气灶超时告警",
+            "command": {"device": "gas_stove", "action": "alert", "room": "kitchen", "room_name": "厨房", "slots": {}},
+            "ok": False,
+            "status": "needs_confirmation",
+            "feedback": msg,
+            "timings_ms": {"total": 0.5},
+        }
+        eid = _record_event(result_dict, "web_panel")
+        return jsonify({
+            "ok": True,
+            "event_id": eid,
+            "result": result_dict,
+            "state": snap,
+            "alerts": alerts,
             "m5": _m5_status(),
         })
 
@@ -673,6 +732,7 @@ def create_app(settings: dict | None = None) -> Flask:
             ev_list = list(recent_events)
         payload = {
             "state": snap,
+            "alerts": _collect_alerts(),
             "executor": pipe.settings["executor"]["type"],
             "events": ev_list,
         }

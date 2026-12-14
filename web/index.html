@@ -71,17 +71,19 @@
         </div>
         <span class="examples-label examples-sub">粤语音频实跑（走真实 SenseVoice ASR · 嘈杂现场兜底）</span>
         <div class="example-list audio-list" id="demoAudioList"></div>
-        <span class="examples-label examples-sub">常用粤语单控 / 安全拒识</span>
+        <span class="examples-label examples-sub">常用粤语 / 四川话多方言 · 煤气灶安全演示</span>
         <div class="example-list">
-          <button type="button" data-text="帮我开客厅盏灯">开客厅盏灯</button>
-          <button type="button" data-text="冷气较低两度">冷气较低两度</button>
-          <button type="button" data-text="打开卧室窗帘">打开卧室窗帘</button>
-          <button type="button" data-text="书房风扇风大啲">书房风扇风大啲</button>
-          <button type="button" data-text="把客厅全部关掉">客厅全关</button>
-          <button type="button" data-text="今日天气真系好好">闲聊拒识</button>
+          <button type="button" data-text="帮我开客厅盏灯">粤·开客厅灯</button>
+          <button type="button" data-text="把客厅灯关嘎">川·把灯关嘎</button>
+          <button type="button" data-text="卧室空调打低两度">川·打低两度</button>
+          <button type="button" data-text="拉拢卧室窗帘">川·拉拢窗帘</button>
+          <button type="button" data-text="熄咗厨房煤气炉">粤·关煤气炉</button>
+          <button type="button" data-text="打开煤气灶">红线·禁开灶</button>
+          <button type="button" data-text="打开浴室电视">常识·无电视</button>
+          <button type="button" data-text="莫开客厅灯">川·莫开灯拒识</button>
         </div>
       </div>
-      <div class="safety-note"><span>安全门</span>置信度 ≥ 0.85 才执行，支持 5 房间 × 6 设备实时同步至 M5StickS3 屏幕。</div>
+      <div class="safety-note"><span>安全门</span>置信度 ≥ 0.85 才执行；禁语音开明火煤气灶，支持粤语/四川话/普通话与 5 房 21 设备同步。</div>
     </section>
 
     <section class="panel pipeline-panel" aria-labelledby="pipelineTitle">
@@ -111,18 +113,34 @@
       <div class="panel-heading">
         <div>
           <p class="eyebrow">DIGITAL HOME</p>
-          <h2 id="homeTitle">虚拟家居状态</h2>
-          <p class="panel-subhint">点击房间标题切 M5 屏焦点 · 点击任意设备行可直接开关并同步 M5StickS3</p>
+          <h2 id="homeTitle">全屋互动户型与设备状态</h2>
+          <p class="panel-subhint">点击户型房间切 M5 视角 · 点击设备直接开关 · 厨房煤气灶支持超时/离家远程关闭提醒</p>
         </div>
         <div class="home-actions">
           <span id="activeCount">0 台运行</span>
+          <div class="view-switch" role="tablist" aria-label="视图切换">
+            <button id="viewFloorBtn" class="view-tab active" type="button" role="tab" aria-selected="true">户型平面图</button>
+            <button id="viewCardsBtn" class="view-tab" type="button" role="tab" aria-selected="false">卡片列表</button>
+          </div>
+          <button id="simGasAlertBtn" class="secondary-btn gas-sim-btn" type="button" title="模拟厨房煤气灶超时忘关火，触发远程关闭提醒与 M5 告警">模拟忘关煤气</button>
           <button id="autoDemoBtn" class="secondary-btn demo-btn" type="button" title="一键运行 6 步全自动粤语演示剧本">自动演示</button>
           <button id="m5OverviewBtn" class="secondary-btn" type="button" title="让 M5StickS3 切到全屋 5 房总览">M5 全屋总览</button>
-          <button id="m5ResyncBtn" class="secondary-btn" type="button" title="将当前 5 房状态全量重同步到 M5StickS3">重同步 M5</button>
+          <button id="m5ResyncBtn" class="secondary-btn" type="button" title="将当前全屋状态全量重同步到 M5StickS3">重同步 M5</button>
           <button id="resetBtn" class="secondary-btn" type="button">重置状态</button>
         </div>
       </div>
-      <div id="stateGrid" class="state-grid" aria-live="polite"></div>
+      <div id="gasAlertBanner" class="gas-alert-banner" role="alert" hidden>
+        <div class="gas-alert-body">
+          <span class="gas-alert-dot" aria-hidden="true"></span>
+          <div>
+            <strong id="gasAlertTitle">煤气灶远程关闭提醒</strong>
+            <p id="gasAlertMsg">检测到厨房煤气灶尚未关闭，请立即语音说「熄咗煤气炉」或点击右侧按钮远程关阀。</p>
+          </div>
+        </div>
+        <button id="gasShutoffBtn" class="gas-shutoff-btn" type="button">一键远程关阀</button>
+      </div>
+      <div id="floorplanWrap" class="floorplan-wrap" aria-label="交互式全屋 2D 户型平面图"></div>
+      <div id="stateGrid" class="state-grid" aria-live="polite" hidden></div>
     </section>
 
     <aside class="panel history-panel" aria-labelledby="historyTitle">
@@ -131,7 +149,7 @@
     </aside>
   </main>
 
-  <footer><span>M5StickS3 (Wi-Fi 局域网无线 / USB 双模同步) · 16 kHz WAV</span><span>支持 5 房间 × 6 类设备 + 4 大全屋场景自然粤语/普通话控制</span></footer>
+  <footer><span>M5StickS3 (Wi-Fi 局域网无线 / USB 双模同步) · 16 kHz WAV</span><span>支持 5 房间 · 21 台常识设备（含煤气灶远程关阀提醒）+ 粤语/四川话/普通话控制</span></footer>
 
   <div id="wifiModal" class="modal-backdrop" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="wifiModalTitle">

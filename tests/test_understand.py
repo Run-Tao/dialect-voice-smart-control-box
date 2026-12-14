@@ -167,3 +167,43 @@ def test_temperature_default_range_when_library_has_no_declaration(u, monkeypatc
     monkeypatch.setitem(u.lib.devices["ac"]["actions"]["set_temp"], "range", None)
     assert u.parse("空调调到0度") is None
     assert u.parse("空调调到16度").slots == {"temperature": 16}
+
+
+def test_multidialect_sichuan_and_gas_stove_routing(u):
+    # 四川话/西南官话正样本
+    c1 = u.parse("把客厅灯关嘎")
+    assert c1 and (c1.room, c1.device, c1.action) == ("living_room", "light", "turn_off")
+
+    c2 = u.parse("卧室空调打低两度")
+    assert c2 and (c2.room, c2.device, c2.action) == ("bedroom", "ac", "temp_down") and c2.slots == {"delta": 2}
+
+    c3 = u.parse("拉拢卧室窗帘")
+    assert c3 and (c3.room, c3.device, c3.action) == ("bedroom", "curtain", "close")
+
+    c4 = u.parse("书房风扇风整大")
+    assert c4 and (c4.room, c4.device, c4.action) == ("study", "fan", "speed_up")
+
+    c5 = u.parse("回屋头")
+    assert c5 and (c5.device, c5.action) == ("scene", "home")
+
+    c6 = u.parse("全屋关嘎")
+    assert c6 and (c6.device, c6.action) == ("all", "turn_off")
+
+    # 四川话否定守卫必须严格拦截
+    assert u.parse("莫开客厅灯") is None
+    assert u.parse("莫把空调关嘎") is None
+    assert u.parse("莫回屋头") is None
+
+    # 煤气灶未提房间名时自动路由至唯一拥有煤气灶的厨房
+    g1 = u.parse("熄咗煤气炉")
+    assert g1 and (g1.room, g1.device, g1.action) == ("kitchen", "gas_stove", "turn_off")
+
+    g2 = u.parse("把煤气灶关嘎")
+    assert g2 and (g2.room, g2.device, g2.action) == ("kitchen", "gas_stove", "turn_off")
+
+    g3 = u.parse("打开煤气灶")
+    assert g3 and (g3.room, g3.device, g3.action) == ("kitchen", "gas_stove", "turn_on")
+
+    # 显式说出非厨房房间则保留房间供执行器按常识拒执
+    g4 = u.parse("关闭卧室煤气灶")
+    assert g4 and (g4.room, g4.device, g4.action) == ("bedroom", "gas_stove", "turn_off")
