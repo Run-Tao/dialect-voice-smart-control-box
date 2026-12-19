@@ -11,6 +11,42 @@ class StubPipeline:
         self.asr_ready = True
 
 
+def test_touch_uses_shared_state_and_events_and_never_ignites_gas(monkeypatch):
+    from pathlib import Path
+    from dialect_home.executor.simulator import SimulatorExecutor
+    from dialect_home.understand import CommandLibrary
+
+    class TouchExecutor(SimulatorExecutor):
+        def set_touch_callback(self, callback):
+            self.touch_callback = callback
+
+    class TouchPipeline(StubPipeline):
+        def __init__(self, settings):
+            super().__init__(settings)
+            self.lib = CommandLibrary(Path(__file__).resolve().parents[1] / "config" / "commands.yaml")
+            self.executor = TouchExecutor()
+            self.settings = {"executor": {"type": "simulator"}}
+
+    monkeypatch.setattr(server_mod, "Pipeline", TouchPipeline)
+    app = server_mod.create_app({"server": {"prewarm_asr": False}})
+    client = app.test_client()
+    ex = app.extensions["dialect_pipeline"].executor
+    ex.touch_callback({"room": "living_room", "device": "light", "action": "turn_on"})
+    state = client.get("/api/state").get_json()
+    assert ex.snapshot()["living_room"]["light"]["on"] is True
+    assert state["events"][-1]["source"] == "m5_touch"
+    result = client.post("/api/m5/touch", json={"room": "living_room", "device": "light", "action": "turn_off"})
+    assert result.status_code == 200
+    assert ex.snapshot()["living_room"]["light"]["on"] is False
+    for payload in [
+        {"room": "kitchen", "device": "gas_stove", "action": "turn_on"},
+        {"room": "bathroom", "device": "tv", "action": "turn_on"},
+        ["invalid"],
+    ]:
+        assert client.post("/api/m5/touch", json=payload).status_code == 400
+    assert ex.snapshot()["kitchen"]["gas_stove"]["on"] is False
+
+
 def test_health_and_readiness_reflect_asr_state(monkeypatch):
     monkeypatch.setattr(server_mod, "Pipeline", StubPipeline)
     app = server_mod.create_app({"server": {"prewarm_asr": False}})

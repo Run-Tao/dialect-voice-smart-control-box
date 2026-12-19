@@ -33,6 +33,40 @@ class _FakeSerial:
         self.is_open = False
 
 
+def test_touch_rx_dispatches_without_eating_ack_and_rejects_duplicate_or_invalid_actions():
+    import threading
+
+    ex = M5StickS3SerialExecutor(port="COM_FAKE", boot_wait=0.0, serial_factory=_FakeSerial)
+    completed = threading.Event()
+    received = []
+
+    def touch(payload):
+        received.append(payload)
+        completed.set()
+
+    ex.set_touch_callback(touch)
+    ex._handle_incoming_line("TOUCH_ACTION,42,living_room,light,turn_on")
+    assert completed.wait(2)
+    ex._handle_incoming_line("TOUCH_ACTION,42,living_room,light,turn_on")
+    ex._handle_incoming_line("TOUCH_ACTION,43,bathroom,tv,turn_on")
+    ex._handle_incoming_line("TOUCH_ACTION,44,kitchen,gas_stove,turn_on")
+    ex._handle_incoming_line("TOUCH_ACTION,x,living_room,light,turn_on")
+    ex._handle_incoming_line("TOUCH_RAW,1,2,3")
+    ex._handle_incoming_line("ACK,99,OK")
+    assert received == [{"room": "living_room", "device": "light", "action": "turn_on"}]
+    assert ex._reply_queue.get_nowait() == "ACK,99,OK"
+    assert ex._reply_queue.empty()
+
+
+def test_touch_diagnostics_returns_board_calibration_and_pressure_fields():
+    ex = M5StickS3SerialExecutor(port="COM_FAKE", boot_wait=0.0, serial_factory=_FakeSerial)
+    seq = (ex._seq + 1) & 0xFFFFFFFF
+    ex._ser.responses.append(f"ACK,{seq},OK,cal=1,step=0,x=1500,y=2200,z=900,pressed=1,z1=300,z2=3495,xspan=12,yspan=20\n".encode())
+    assert ex.touch_status() == {"ok": True, "cal": 1, "step": 0, "x": 1500,
+                                 "y": 2200, "z": 900, "pressed": 1, "z1": 300,
+                                 "z2": 3495, "xspan": 12, "yspan": 20}
+
+
 def test_m5_serial_executes_and_syncs_home_command():
     holder = {}
 

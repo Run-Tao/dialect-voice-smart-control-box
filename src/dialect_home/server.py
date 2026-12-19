@@ -513,8 +513,10 @@ def create_app(settings: dict | None = None) -> Flask:
         return jsonify(data)
 
     @app.post("/api/device")
-    def device_direct():
-        payload = request.get_json(silent=True) or {}
+    def device_direct(payload=None, *, source="web_panel"):
+        payload = (request.get_json(silent=True) or {}) if payload is None else payload
+        if not isinstance(payload, dict):
+            return jsonify({"ok": False, "error": "请求体必须是 JSON 对象"}), 400
         room = str(payload.get("room", "")).strip()
         device = str(payload.get("device", "")).strip()
         action = str(payload.get("action", "toggle")).strip()
@@ -535,6 +537,8 @@ def create_app(settings: dict | None = None) -> Flask:
         actions = lib.devices[device]["actions"]
         if action not in actions:
             return jsonify({"ok": False, "error": f"设备 {device} 不支持动作: {action}"}), 400
+        if source == "m5_touch" and device == "gas_stove" and action != "turn_off":
+            return jsonify({"ok": False, "error": "外屏仅支持关闭煤气灶，请到厨房手动点火"}), 400
         room_name = lib.rooms[room]["name"]
         slots = {"source": "local_knob"} if (device == "gas_stove" and action == "turn_on") else {}
         cmd = Command(
@@ -550,7 +554,7 @@ def create_app(settings: dict | None = None) -> Flask:
         res = pipe.executor.execute(cmd, actions[action])
         exec_ms = round((time.perf_counter() - t0) * 1000, 1)
         result_dict = {
-            "raw_text": f"[面板点击] {room_name}{lib.devices[device]['name']}",
+            "raw_text": f"[{'外屏触控' if source == 'm5_touch' else '面板点击'}] {room_name}{lib.devices[device]['name']}",
             "normalized_text": cmd.matched_text,
             "command": cmd.to_dict(),
             "ok": res.ok,
@@ -558,7 +562,7 @@ def create_app(settings: dict | None = None) -> Flask:
             "feedback": res.message,
             "timings_ms": {"exec": exec_ms, "total": exec_ms},
         }
-        eid = _record_event(result_dict, "web_panel")
+        eid = _record_event(result_dict, source)
         _bump_from_result(result_dict)
         return jsonify({
             "ok": res.ok,
@@ -568,6 +572,40 @@ def create_app(settings: dict | None = None) -> Flask:
             "alerts": _collect_alerts(),
             "m5": _m5_status(),
         })
+
+    def handle_touch_action(payload):
+        with app.app_context():
+            response = device_direct(payload, source="m5_touch")
+            if isinstance(response, tuple):
+                data = response[0].get_json()
+                notify = getattr(pipe.executor, "notify_info", None)
+                if callable(notify):
+                    notify("warn", data.get("error", "触控操作未执行"))
+
+    touch_setter = getattr(getattr(pipe, "executor", None), "set_touch_callback", None)
+    if callable(touch_setter):
+        touch_setter(handle_touch_action)
+
+    @app.post("/api/m5/touch_calibrate")
+    def touch_calibrate():
+        calibrate = getattr(getattr(pipe, "executor", None), "calibrate_touch", None)
+        if not callable(calibrate):
+            return jsonify({"ok": False, "error": "当前执行器不支持外屏校准"}), 400
+        ok = calibrate()
+        return jsonify({"ok": ok}), (200 if ok else 503)
+
+    @app.get("/api/m5/touch_status")
+    def touch_status():
+        status_fn = getattr(getattr(pipe, "executor", None), "touch_status", None)
+        if not callable(status_fn):
+            return jsonify({"ok": False, "error": "当前执行器不支持触控状态查询"}), 400
+        state = status_fn()
+        return jsonify(state), (200 if state.get("ok") else 503)
+
+    @app.post("/api/m5/touch")
+    def touch_device_wifi():
+        # Wi-Fi uses the same validation and state owner as USB touch events.
+        return device_direct(request.get_json(silent=True) or {}, source="m5_touch")
 
     @app.post("/api/gas_alert/simulate")
     def simulate_gas_alert():

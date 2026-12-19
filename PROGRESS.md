@@ -2,7 +2,7 @@
 
 **一句话状态**：已从 `DialectVoice_SZPI` 的 `origin/pc-dialect-engine` 检出至独立目录 `D:\Run_Tao\DialectHome_PC`，新增 `M5StickS3SerialExecutor` 串口同步执行器并切换为全屋 5 房间 × 6 设备模式，独立 `.venv` 依赖与 SenseVoice-Small + FSMN-VAD 模型均已就绪（**117 passed**）；**SenseVoice-Small 粤语音频 → NLU → M5StickS3 (`COM14`) 全链路实机通过（4/4，串口同步 2.5–5.4 ms）**，本地 Web 控制台（`http://127.0.0.1:8000`）已实测联动通过并处于运行中。
 
-**最后更新**：2026-12-14 20:22（完成纯软件 3 项+多方言升级并全链路验收通过：厨房煤气灶远程关闭提醒与语音开火硬拦截、严守 5 房 21 台常识设备不加抽油烟机/浴霸、交互式 2D SVG 全屋户型平面图、四川话/西南官话多方言拓展；133 条单测全绿、75/75 鲁棒拒识 100%、浏览器实测与目视修复通过。）
+**最后更新**：2026-12-19 14:03（整理并归档定稿《硬件采购预算表》（全量研发 ¥404 / 双屏复刻 ¥236 / 手持精简 ¥175，含立创·实战派 ESP32-S3 与 ESP32-WROOM-32）及完整《项目阶段报告》，汇总 12-15~12-18 双屏点亮与电阻触控实现并同步推送至 GitHub `pc-dialect-engine`。）
 
 ---
 
@@ -164,9 +164,100 @@
 
 ## 验证命令
 
+### 2026-12-15 19:49 追加：M5StickS3 接入准备
+
+- **一句话状态**：用户确认接入 M5StickS3；等待 USB 数据线接入后继续串口识别、屏幕同步与麦克风联调。
+- **目录地图 / 关键文件**：PC 端仍在本项目；固件源文件为 `../DialectVoice_Engineering/firmware/m5sticks3_smart_box/m5sticks3_smart_box.ino`，源码头部标记 v0.7.0；旧 README 标记的 v0.6.0 不能用作当前板载版本证据。
+- **已完成**：读取硬件说明、历史联调记录与现有配置；实际运行 `serial.tools.list_ports -v`，仅发现 COM3–COM6（蓝牙），未发现 M5 USB 串口。配置仍为 `executor.type: m5_serial`、`port: auto`。未改业务代码或烧录固件。
+- **下一步**：接板后重新枚举端口，确认当前板载程序；确认 HTTP 服务可访问，再验证屏幕同步与真人按键录音。
+- **已知陷阱**：历史 COM14 不是本次端口证据；串口仅允许单进程占用。尝试启动后台进程 PID 34120 后未再检测到该进程；随后用命令会话 14769 启动服务，出现 Flask 监听日志与模型预热输出，但独立 HTTP 请求连接失败或超时，尚未确认持续可用。不能把历史通过记录视为本次硬件验收。
+- **验证命令**：`.\.venv\Scripts\python.exe -m serial.tools.list_ports -v`；`curl.exe --noproxy '*' --max-time 8 -sS http://127.0.0.1:8000/healthz`（本次未成功）。本次未运行单元测试，未完成实机验证。
+
 ```powershell
 cd D:\Run_Tao\DialectHome_PC
 $env:PYTHONIOENCODING="utf-8"; $env:KMP_DUPLICATE_LIB_OK="TRUE"
 .\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider --basetemp "D:\Run_Tao\.pytest_tmp\dh_pc"
 .\.venv\Scripts\python.exe src\dialect_home\server.py
 ```
+
+### 2026-12-15 19:51 追加：M5StickS3 USB 联调通过，等待真人按键收音
+
+- **一句话状态**：COM14 已接入，Web 控制台与识别模型就绪，USB 同步成功；板载真人录音端到端仍待用户操作确认。
+- **目录地图 / 关键文件**：继续使用本项目既有 `config/settings.yaml` 与 `src/dialect_home/executor/m5_serial.py`；服务日志在 `data/results/hardware_20261215_195028.stdout.log`、同前缀 `.stderr.log`，联调事件见 `data/results/interactions.jsonl`。
+- **已完成**：实际枚举 `VID:PID=303A:1001` 的 COM14；主机环境串口 `CMD,...,STATUS_ALL`、`MIC_PROBE`、`INFO` 均收到 OK。麦克风自检 `peak=15992,rms=2966`，仅证明采样通路有信号。`POST /api/m5/resync` 成功；两条粤语文本开关客厅灯均 executed；项目内 TTS 合成音频 `yue01` 经 SenseVoice 识别为「唔该帮我熄咗客厅盏灯。」并执行关灯，ASR 517.2 ms、总耗时 628.9 ms。随后 `/healthz` 返回 `asr_ready=true`、`usb_connected=true`、`last_sync_ok=true`。已请求打开浏览器控制台。
+- **下一步**：用户在 M5 正面 BtnA 按住说话，松开后核对 Web 识别结果与 M5 提示；完成真人按键音频验收后再按需要配置 Wi-Fi 或外接执行硬件。
+- **已知陷阱**：本次默认沙箱无法访问主机 COM14 和本地 HTTP，串口权限错误不能直接判为其他进程占用；经授权的主机环境可正常访问。已终止此前沙箱服务会话 14769，改在主机隐藏启动服务（启动 PID 36108；虚拟环境可能派生子进程），避免重复启动抢串口。未烧录固件，未确认板载版本，也未接入真实家电；开关验证针对虚拟家居状态与 M5 显示同步。Wi-Fi 当前不在线。
+- **验证命令**：主机环境 `.\.venv\Scripts\python.exe -m serial.tools.list_ports -v`、`curl.exe --noproxy '*' --max-time 8 -sS http://127.0.0.1:8000/healthz`；通过本机 HTTP 调用 `/api/m5/resync`、`/api/text` 与 `/api/demo_audio`。本次未改业务代码、未重跑单元测试。
+
+### 2026-12-15 19:57 追加：确认 ST7796S 外屏并准备接线
+
+- **一句话状态**：用户确认外接屏为图中 4 寸 ST7796S、480×320 红板；此前“ST7789”为型号混淆，后续以此次确认继续。
+- **目录地图 / 关键文件**：新增 [接线与联调说明](docs/07-M5StickS3外接屏接线.md)；固件与构建记录见 `../DialectVoice_Engineering/PROGRESS.md` 文末。
+- **已完成**：将用户图、固件 GPIO 配置和 M5 官方 Hat2-Bus 引脚表交叉核对；给出 VCC→EXT5V、GND→GND、CS→G6、RESET→G8、RS→G7、SDA→G5、SCL→G4、BL_EN→G3 的 8 线接法；既有 v0.7.0 双屏源码编译成功，未改业务/固件源码。
+- **下一步**：用户断电接线、核对后再上电；释放控制台串口并按需要烧录已编译固件；彩条目视验收后重新启动 PC 服务联调。
+- **已知陷阱**：M5 有电池，拔 USB 后还需关机。图示视角为 M5 背面贴纸朝自己、排母在上；外屏 9–14 脚不接。当前板载固件版本未确认；编译成功不代表已烧录。无 MISO 的驱动无法仅凭 ACK 证明外屏连接正确。
+- **验证命令**：固件编译命令及实际结果见工程进度；本次 `git diff --check` 检查文档格式。外接屏实机测试尚未进行。
+
+### 2026-12-15 20:09 追加：ST7796S 外接屏接入完成
+
+- **一句话状态**：用户按图接好 8 线并复核红线 VCC→EXT5V、橙线 GND→GND；v0.7.0 烧录完成，用户明确确认「能看到中文全屋控制界面」。
+- **目录地图 / 关键文件**：[接线说明](docs/07-M5StickS3外接屏接线.md)；固件及构建在 `../DialectVoice_Engineering/firmware/m5sticks3_smart_box/`；新服务日志 `data/results/hardware_20261215_200812.stdout.log` 与 `.stderr.log`。
+- **已完成**：主机环境 COM14 烧录与写入校验成功；`STATUS_ALL`、`EXT_TEST` 均 OK，外屏实际显示由用户目视确认；升级后 `MIC_PROBE` 返回 `peak=1448,rms=344`。重启服务 PID 36588（可能派生子进程）；`/api/m5/resync` 返回 ok，文本开/关客厅灯均 executed；`/healthz` 的 asr_ready / usb_connected / last_sync_ok 均 true；合成粤语 `yue01` 识别并执行关灯，ASR 576.3 ms、总耗时 678.6 ms。
+- **下一步**：可使用外屏演示；真人 BtnA 按键录音端到端尚待用户实际说话确认，Wi-Fi 尚未配网。
+- **已知陷阱**：本次已停止旧服务 PID 36108/36708 释放串口；不要重复启动。图片中的线色与接线示意图色块不同，以端口文字/信号为准。串口 ACK 不能独自证明外屏显示，本次显示成功依据用户明确反馈；未接真实家电。
+- **验证命令**：主机 Arduino `upload -p COM14 --fqbn esp32:esp32:esp32s3:FlashSize=8M,PartitionScheme=default_8MB,PSRAM=opi,CDCOnBoot=cdc --input-dir <固件dist>` 退出码 0；串口 `CMD,<seq>,STATUS_ALL`、`EXT_TEST,<seq>`、`MIC_PROBE,<seq>`；HTTP `/api/m5/resync`、`/api/text`、`/healthz`、`/api/demo_audio`。未改业务代码，未重跑单元测试。
+
+### 2026-12-15 20:12 追加：用户要求外屏触控，待确认模块接口
+
+- **一句话状态**：用户说明「现在点屏幕没反应，希望加上触控」；现有 8 线和 v0.7.0 固件只有显示，没有触控采样或点击处理。
+- **目录地图 / 关键文件**：接线文档 `docs/07-M5StickS3外接屏接线.md` 已明确限定为仅显示；后续实现涉及工程固件及 `src/dialect_home/executor/m5_serial.py`、`src/dialect_home/server.py`。
+- **已完成**：实际打开 LCDWIKI 的 ST7796S 电阻/电容两类模块规格与电阻版原理图，确认 ST7796S 显示芯片无法区分触摸种类或有无触摸。已询问用户第10–14脚标识，尚待回答。
+- **下一步**：确认实物为 `T_CLK/T_CS/T_DIN/T_DO/T_IRQ`（XPT2046 电阻）还是 `CTP_SCL/CTP_RST/CTP_SDA/CTP_INT/SD_CS`（FT6336U 电容），并确认触摸组件实际存在；再确定补线、驱动、校准和双向控制方案。不得在接口未确定时随意补接 GPIO。
+- **已知陷阱**：同类板有无触摸版本；现有侧面照片看不清剩余引脚文字，不能确定控制器。触控动作应回到 PC 执行器维护一致状态，不能只改变板端图像。当前显示链路保持可用。
+- **验证命令**：本轮只读代码与联网核查资料，未改业务/固件源码，未进行触控测试。来源 https://www.lcdwiki.com/4.0inch_SPI_Module_ST7796 及 https://www.lcdwiki.com/4.0inch_Capacitive_SPI_Module_ST7796 。
+
+### 2026-12-15 20:46 追加：电阻触控实现就绪，待补线确认
+
+- **一句话状态**：用户新照片确认 `T_DCLK/T_CS/T_DIN/T_DOUT/PENIRQ`、U2 已装；用户明确希望触控，已完成实现和软件验证，尚未烧录 v0.8.0 或做实物触控验收。
+- **目录地图 / 关键文件**：`src/dialect_home/executor/m5_serial.py` 新增触控事件回调与去重、校准/诊断；`src/dialect_home/server.py` 复用面板控制维护状态，新增 `/api/m5/touch`、`/api/m5/touch_status`、`/api/m5/touch_calibrate`；固件与采样头见 `../DialectVoice_Engineering/firmware/m5sticks3_smart_box/`；补线和操作见 `docs/07-M5StickS3外接屏接线.md`。
+- **已完成**：USB 上行触控异步执行，避免 RX 线程等待自身 ACK；明确开关动作，64 事件去重；气灶仅关阀；Wi-Fi 复用同一执行路径。135 项原测试扩至 136 项并全部通过。firmware v0.8.0 编译通过，原生 C++ 采样/校准测试通过，旧 v0.7.0 app 已留存回退。
+- **下一步**：用户已收到补线表，先回答「正在断电接线」，后续已再次询问完成状态但截至本条未获新确认。补线：10→G43（上5）、11→G44（上6）、12→G1（下4）、13→G2（上7），9/14不接，原8线不动。确认后请用户插 USB；核对当前服务进程后释放 COM14，烧录 v0.8.0，恢复 PC 服务，启动四点校准并观察真实点击事件。
+- **已知陷阱**：当前运行进程仍是先前启动的旧服务（入口 PID 36588，需检查派生进程及命令行再停止）；修改磁盘代码不会自动更新进程。未确认用户补线完成前不要烧录/指导带电插线。首次按屏幕进入校准，需要随后按四个十字并逐次释放，未校准不控制设备；可用校准 API 主动启动。USB+Wi-Fi 同时存在时固件优先 USB，避免同步 HTTP 与串口 ACK 死锁。照片是电阻触控接口，芯片微小丝印未能读清，实际兼容采样仍待实物确认。
+- **验证命令**：`.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider --basetemp D:\Run_Tao\.pytest_tmp\dh_touch` → 136 passed in 3.77s；`git diff --check` 通过。原生 C++ 与 Arduino 构建见工程进度。无实物触控通过结论。
+
+### 2026-12-18 13:10 追加：v0.8.0 已烧录，但实物触控未通过，待核对三根线
+
+- **一句话状态**：用户确认补线后，本次已将既有 v0.8.0 烧录 COM14（MAC 1c:e4:cb:62:c2:dc），写入 hash 校验通过、upload 退出0；触屏仍不能换校准点，不能宣称已解决。
+- **目录地图 / 关键文件**：PC 日志 `D:/Run_Tao/DialectHome_PC/data/results/touch_20261218_130231.stdout.log`、同前缀 `.stderr.log`；固件 `D:/Run_Tao/DialectVoice_Engineering/firmware/m5sticks3_smart_box/` 的 `.ino` 与 `xpt2046_touch.h`；诊断测试 `tests/native_touch/test_touch.cpp`；PC 解析及测试在 `src/dialect_home/executor/m5_serial.py`、`tests/test_m5_serial_executor.py`（相对 DialectHome_PC）。
+- **已完成**：新服务入口 PID23592（主机环境，需重新检查实际子进程）；HTTP校准/状态端点正常。`TOUCH_STATUS` 可回ACK，cal=0；启动服务打开串口会复位板卡，第一次校准被清除，已通过 PC API 重新启动，确认 step=1。用户明确反馈按住多次仍不换点；随后60次采样 max压力2611、pressed累计0、最终仍step1，未获得有效按压。
+- **照片发现 / 下一步**：新增照片屏端10–13看起来为黑/灰/白/棕；M5前侧照片看起来上排G43是灰、G44是白、下排G1是黑，疑似前三根错位，棕13→G2正确。已请用户先断电逐根顺线核对/调整为黑10→G43、灰11→G44、白12→G1、棕13→G2，再接USB。此为照片推断，待用户确认。优先用当前板载v0.8.0在改线后重试，避免无证据改采样门槛。
+- **诊断版准备**：新增原始 z1/z2、xspan/yspan；`read(true)`即使压力判定失败也读取坐标，但 pressed仍保留原保护条件。固件常量已为v0.8.1，编译退出0，Sketch1,894,963B、RAM53,624B；app SHA256 `E7FFCB7C2BAFFF8CE07989BA57CA590CADA297F8585E84D41E914B57AFC4C081`。此诊断版尚未烧录；当前板载仍v0.8.0。
+- **已知陷阱**：不要把固件写入成功等同触控成功；程序能读到变化值不等于接线正确。照片有两根灰线，必须从屏端信号脚顺线核对，不能仅凭颜色。板载有电池，改线要拔USB并关机。启动PC服务之后再发送校准API，避免串口复位清除校准界面。主机串口/HTTP访问需获授权的主机执行环境。
+- **验证命令**：主机 Arduino upload（COM14，与前条FQBN及dist相同）→0；原生 g++ C++17 `test_touch.cpp` 构建运行→PASS，覆盖新增诊断读出但不触发控制；PC `.venv/Scripts/python.exe -m pytest tests/test_m5_serial_executor.py -q -p no:cacheprovider --basetemp D:/Run_Tao/.pytest_tmp/dh_touch_diag`→12 passed in4.72s；v0.8.1 Arduino compile→0；PC `git diff --check`→通过。此前136全量测试是12月15日结果，本次未重跑全量。
+
+### 2026-12-18 13:22 追加：v0.8.2 采样修复已部署，实物校准待用户方便时继续
+
+- **一句话状态**：用户按端点改线后重试仍失败；诊断捕获真实触控信号但旧采样过滤全拒识，已修正并烧录 v0.8.2。用户随后回复暂时无法操作，已停止要求其反复按屏，最终效果待测。
+- **目录地图 / 关键文件**：原始100次诊断数据 `data/results/touch_diag_20261218.json`；修正驱动 `../DialectVoice_Engineering/firmware/m5sticks3_smart_box/xpt2046_touch.h`；当前服务日志 `data/results/touch_20261218_132113.stdout.log` 及 `.stderr.log`；服务入口PID248（可能派生子进程，停止前核对命令行）。
+- **已完成**：诊断版v0.8.1实机采样曾见 z1=703–866、坐标约1800–2100、压力2489–3060，但3样本跨度常128–426，pressed全0；数据支持「信号能读到、旧100跨度门限拒识」，不能再直接归咎接线。v0.8.2 改一批采样保持ADC开启、末尾关断、切通道丢首读、每轴9样本排序去两端离群值取中心5平均，同时限制中心样本跨度/压力/坐标边界。主机编译和upload均0，写入hash校验通过；原生回归覆盖可接受抖动/孤立尖峰与拒绝大范围不稳定。
+- **下一步**：用户方便后按大屏十字做四点校准（颜色不要作验收标准，用户先前见蓝色）；GET `/api/m5/touch_status` 应最终cal=1，然后点客厅灯核对 `/api/state` 事件 source=m5_touch 和状态变化。若校准仍失败，先读取原始数据与跨度，不要再次盲改线或只放宽门限。
+- **已知陷阱**：用户「暂时无法操作」期间不能把烧录/单测通过写成实物通过。当前已经通过PC API启动校准并确认step=1、cal=0；服务开串口可能复位清掉未完成校准。未有四点校准成功或实体点击执行成功证据。新驱动在未触摸时仍可能返回诊断坐标，但压力低会拒识，不应只看x/y判为有效。
+- **验证命令 / 结果**：原生g++编译和测试→PASS；v0.8.2 Arduino compile→0（Sketch1,895,039B/RAM53,624B），upload COM14→0。`GET /healthz`→200/usb_connected=true；`POST /api/m5/touch_calibrate`→ok；`GET /api/m5/touch_status`→ok/cal0/step1，未触摸z1=6/pressed0。本轮未新增PC变更，前轮12项串口测试已通过；此前全量136项为12月15日结果。
+
+### 2026-12-18 13:28 追加：无线配网指导与当前网络状态
+
+- **一句话状态**：已说明首次通过 USB 在网页「无线配网」写入2.4GHz网络；尚未实际提交网络凭据或配网。
+- **目录地图 / 关键文件**：既有 `web/index.html` 无线配网弹窗、`web/app.js` 的 openWifiModal/提交逻辑、`src/dialect_home/server.py` 的 `/api/network` 与 `/api/m5/wifi_config`。
+- **已完成**：实际调用 `/api/network`、`/healthz`，控制台正常、asr_ready=true；本次电脑IP为10.167.173.53，M5 USB和Wi-Fi均未连接。已打开M5官方资料确认2.4GHz规格，核对前端字段与保存按钮。
+- **下一步**：用户先接USB，电脑连接目标网络；网页填SSID/密码，点击目标网络对应的最新电脑IP，再「写入 M5 并连接无线」，待状态显示 M5 Wi-Fi 后拔线验证；电脑服务继续运行。
+- **已知陷阱**：换网络后IP会变，打开弹窗时已有host输入不会自动覆盖，需要点最新IP按钮；电脑IP不能填127.0.0.1，也不是板卡自身IP。校园网络若隔离客户端会妨碍PC与M5互访，宜先用可互访的2.4GHz热点。现有USB离线不能直接写配网。
+- **验证命令**：主机 `curl.exe --noproxy '*' --max-time 4 http://127.0.0.1:8000/api/network`、同参数 `/healthz` →200。未改业务代码、未测试无线连接，不应宣称配网完成。
+
+### 2026-12-19 14:03 追加：硬件采购预算表定稿 + 项目阶段报告 + GitHub 同步
+
+- **一句话状态**：已完成项目阶段报告与定稿硬件采购预算表归档，并准备将 `2026-12-15~12-19` 的全部源码、测试、接线文档、预算表与项目报告同步至 GitHub `pc-dialect-engine`（排除运行日志 noise）。
+- **新增/更新文件**：
+  - `docs/汇报材料/方言智居_硬件采购预算表.csv` / `.md`（含立创·实战派 ESP32-S3 ¥148、ESP32-WROOM-32 ¥20、M5StickS3 ¥165、4.0 寸 ST7796S ¥55、杜邦线 ¥6、USB-C 线 ¥10；全量研发 ¥404 [¥323~¥490]，双屏复刻 ¥236，手持精简 ¥175）；
+  - `docs/汇报材料/方言智居_项目报告.md`（完整汇总架构、已完成功能、合成域/真实域/实物口径区分、量化指标、预算与下一步计划）；
+  - `docs/汇报材料/README.md`（更新材料总目录索引）。
+- **验证说明**：预算合计与占比由 `D:\anaconda3\python.exe` 脚本重算；报告中所有测试、延迟与硬件状态均核对自项目实跑记录与本机 `PROGRESS.md`。本轮为文档与同步收尾，未改动业务代码，未重跑 pytest。

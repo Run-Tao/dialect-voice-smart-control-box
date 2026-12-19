@@ -1,6 +1,6 @@
 """M5StickS3 串口同步执行器：包装虚拟家居模拟器，双向连接 M5StickS3 彩屏与板载麦克风。
 
-对应固件：DialectVoice_Engineering/firmware/m5sticks3_smart_box (v0.5.0)
+对应固件：DialectVoice_Engineering/firmware/m5sticks3_smart_box (v0.8.0；兼容旧版显示/语音)
 下行协议（PC -> M5）：
   HOME,<seq>,<room>,<device>,<action>,<val>,<feedback>\n -> ACK,<seq>,OK
     (无损同步支持 set_brightness / set_channel / set_volume / set_speed / set_temp)
@@ -13,10 +13,13 @@
   MIC_START,<mic_seq>,<sample_rate>,<num_samples>
   MIC_CHUNK,<mic_seq>,<base64_pcm_s16le>
   MIC_END,<mic_seq>
+触控上行：TOUCH_ACTION,<event_id>,<room>,<device>,<action>
+校准/诊断下行：TOUCH_CAL,<seq> / TOUCH_STATUS,<seq>
 """
 from __future__ import annotations
 
 import base64
+from collections import deque
 import queue
 import threading
 import time
@@ -87,15 +90,30 @@ class M5StickS3SerialExecutor(SimulatorExecutor):
         self.reconnect_count = 0
         self.last_sync_ok: bool = False
         self.last_sync_error: str = ""
+        self.last_reply: str = ""
         self._reply_queue: queue.Queue[str] = queue.Queue()
         self._reader_stop = threading.Event()
         self._reader_thread: Optional[threading.Thread] = None
         self._rx_mic: Optional[dict] = None
         self._on_mic_audio: Optional[Callable[[np.ndarray, int], None]] = None
+        self._on_touch_action: Optional[Callable[[dict], None]] = None
+        self._touch_seen = deque(maxlen=64)
+        self._touch_dispatch_lock = threading.Lock()
         self._ensure_open()
 
     def set_mic_callback(self, callback: Optional[Callable[[np.ndarray, int], None]]) -> None:
         self._on_mic_audio = callback
+
+    def set_touch_callback(self, callback: Optional[Callable[[dict], None]]) -> None:
+        self._on_touch_action = callback
+
+    def _dispatch_touch_action(self, callback: Callable[[dict], None], payload: dict) -> None:
+        # Never execute inside the RX thread: execution waits for ACKs read by that thread.
+        with self._touch_dispatch_lock:
+            try:
+                callback(payload)
+            except Exception as exc:
+                print(f"[m5_serial] 外屏触控回调异常: {exc}")
 
     def _start_reader_locked(self) -> None:
         if self._serial_factory is not None or self._ser is None:
@@ -128,6 +146,27 @@ class M5StickS3SerialExecutor(SimulatorExecutor):
                 self._handle_incoming_line(line)
 
     def _handle_incoming_line(self, line: str) -> None:
+        if line.startswith("TOUCH_ACTION,"):
+            parts = line.split(",")
+            if len(parts) != 5 or not parts[1].isdigit():
+                return
+            event_id, room, device, action = parts[1:]
+            if (room not in self.state or device not in self.state[room]
+                    or action not in {"turn_on", "turn_off", "open", "close"}
+                    or (device == "gas_stove" and action != "turn_off")):
+                return
+            if event_id in self._touch_seen or self._on_touch_action is None:
+                return
+            self._touch_seen.append(event_id)
+            threading.Thread(target=self._dispatch_touch_action,
+                             args=(self._on_touch_action, {"room": room, "device": device,
+                                                          "action": action}),
+                             name="m5-touch-action", daemon=True).start()
+            return
+        if line.startswith("TOUCH_RAW,"):
+            return  # Diagnostic samples must not consume a pending command's ACK.
+        if line.startswith("BOOT,"):
+            self._touch_seen.clear()
         if line.startswith("MIC_STATE,"):
             parts = line.split(",", 1)
             self.mic_state = parts[1].strip() if len(parts) > 1 else "idle"
@@ -221,6 +260,7 @@ class M5StickS3SerialExecutor(SimulatorExecutor):
                 ser.reset_input_buffer()
             self._ser = ser
             self.port = target
+            self._touch_seen.clear()
             self.last_sync_error = ""
             self._start_reader_locked()
             if self._has_connected_once or self._dirty_since_disconnect:
@@ -272,6 +312,7 @@ class M5StickS3SerialExecutor(SimulatorExecutor):
                 if not reply or reply.startswith(("BOOT,", "STATE,")):
                     continue
                 ok = reply.startswith(f"ACK,{seq},OK") or reply == "ACK,OK"
+                self.last_reply = reply
                 self.last_sync_ok = ok
                 self.last_sync_error = "" if ok else f"M5 回复异常: {reply}"
                 return ok
@@ -376,6 +417,26 @@ class M5StickS3SerialExecutor(SimulatorExecutor):
         with self._lock:
             seq = self._next_seq()
             return self._send_line(f"WIFI_CLEAR,{seq}", seq, allow_resync=False)
+
+    def calibrate_touch(self) -> bool:
+        with self._lock:
+            seq = self._next_seq()
+            return self._send_line(f"TOUCH_CAL,{seq}", seq, allow_resync=False)
+
+    def touch_status(self) -> dict:
+        with self._lock:
+            seq = self._next_seq()
+            if not self._send_line(f"TOUCH_STATUS,{seq}", seq, allow_resync=False):
+                return {"ok": False, "error": self.last_sync_error}
+            values = {"ok": True}
+            for field in self.last_reply.split(",")[3:]:
+                key, sep, value = field.partition("=")
+                if sep and key in {"cal", "step", "x", "y", "z", "pressed", "z1", "z2", "xspan", "yspan"}:
+                    try:
+                        values[key] = int(value)
+                    except ValueError:
+                        pass
+            return values
 
     def probe_reconnect(self, min_interval: float = 3.0) -> bool:
         """热插拔轻探针：断连时按节流间隔尝试重新打开串口并静默恢复全屋状态。"""
